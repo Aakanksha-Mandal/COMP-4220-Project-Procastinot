@@ -26,7 +26,18 @@ public class PlannerService {
     // Courses (S1, S2)
 
     public Course addCourse(String name, String code) {
-        throw new UnsupportedOperationException("S1");
+        String cleanName = CourseValidator.validateName(name);
+        String cleanCode = CourseValidator.validateCode(code);
+        for (Course existing : repository.loadCourses()) {
+            if (existing.getCode().equalsIgnoreCase(cleanCode)) {
+                throw new ValidationException("A course with code " + cleanCode + " already exists.");
+            }
+        }
+        Course course = new Course(cleanName, cleanCode);
+        List<Course> courses = repository.loadCourses();
+        courses.add(course);
+        repository.save(courses, repository.loadAssignments());
+        return course;
     }
 
     public Course updateCourse(String oldCode, String name, String newCode) {
@@ -38,7 +49,7 @@ public class PlannerService {
     }
 
     public List<Course> getCourses() {
-        throw new UnsupportedOperationException("S1");
+        return repository.loadCourses();
     }
 
     // Assignments (S3, S4)

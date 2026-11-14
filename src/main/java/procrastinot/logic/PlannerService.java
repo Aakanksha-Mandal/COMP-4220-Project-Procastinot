@@ -67,13 +67,36 @@ public class PlannerService {
         throw new ValidationException("Course not found: " + wanted);
     }
 
+    /** Changes an assignment. Everything is checked first, so a failed edit leaves the stored one as it was. */
     public Assignment updateAssignment(String id, String courseCode, String title,
                                        LocalDate dueDate, double estimatedHours) {
-        throw new UnsupportedOperationException("S4");
+        List<Assignment> assignments = repository.loadAssignments();
+        int index = indexOfAssignment(assignments, id);
+        String code = requireExistingCourse(courseCode);
+        String cleanTitle = AssignmentValidator.validateTitle(title);
+        AssignmentValidator.validateDueDate(dueDate);
+        AssignmentValidator.validateHours(estimatedHours);
+
+        Assignment updated = new Assignment(id, code, cleanTitle, dueDate, estimatedHours);
+        updated.setCompleted(assignments.get(index).isCompleted());
+        assignments.set(index, updated);
+        repository.save(repository.loadCourses(), assignments);
+        return updated;
     }
 
     public void deleteAssignment(String id) {
-        throw new UnsupportedOperationException("S4");
+        List<Assignment> assignments = repository.loadAssignments();
+        assignments.remove(indexOfAssignment(assignments, id));
+        repository.save(repository.loadCourses(), assignments);
+    }
+
+    private int indexOfAssignment(List<Assignment> assignments, String id) {
+        for (int i = 0; i < assignments.size(); i++) {
+            if (assignments.get(i).getId().equals(id)) {
+                return i;
+            }
+        }
+        throw new ValidationException("Assignment not found.");
     }
 
     /** Assignments of one course, or of every course when courseCode is null. */
@@ -88,6 +111,8 @@ public class PlannerService {
     }
 
     public void markCompleted(String id, boolean completed) {
-        throw new UnsupportedOperationException("S4");
+        List<Assignment> assignments = repository.loadAssignments();
+        assignments.get(indexOfAssignment(assignments, id)).setCompleted(completed);
+        repository.save(repository.loadCourses(), assignments);
     }
 }

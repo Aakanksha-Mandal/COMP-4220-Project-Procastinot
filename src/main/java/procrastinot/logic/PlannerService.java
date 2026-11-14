@@ -41,11 +41,39 @@ public class PlannerService {
     }
 
     public Course updateCourse(String oldCode, String name, String newCode) {
-        throw new UnsupportedOperationException("S2");
+        String stored = requireExistingCourse(oldCode);
+        String cleanName = CourseValidator.validateName(name);
+        String cleanCode = CourseValidator.validateCode(newCode);
+
+        List<Course> courses = repository.loadCourses();
+        Course target = null;
+        for (Course c : courses) {
+            if (c.getCode().equals(stored)) {
+                target = c;
+            } else if (c.getCode().equalsIgnoreCase(cleanCode)) {
+                throw new ValidationException("A course with code " + cleanCode + " already exists.");
+            }
+        }
+
+        target.setName(cleanName);
+        target.setCode(cleanCode);
+        List<Assignment> assignments = repository.loadAssignments();
+        for (Assignment a : assignments) {
+            if (a.getCourseCode().equals(stored)) {
+                a.setCourseCode(cleanCode);
+            }
+        }
+        repository.save(courses, assignments);
+        return target;
     }
 
     public void deleteCourse(String code) {
-        throw new UnsupportedOperationException("S2");
+        String stored = requireExistingCourse(code);
+        List<Course> courses = repository.loadCourses();
+        courses.removeIf(c -> c.getCode().equals(stored));
+        List<Assignment> assignments = repository.loadAssignments();
+        assignments.removeIf(a -> a.getCourseCode().equals(stored));
+        repository.save(courses,assignments);
     }
 
     public List<Course> getCourses() {

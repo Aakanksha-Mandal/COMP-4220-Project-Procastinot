@@ -74,10 +74,17 @@ public class MainFrame extends JFrame {
         statusBar.setText(presenter.statusText(rows));
     }
 
-    /** The add and edit dialog is built in S7. Until then these buttons only explain that. */
     private void openAssignmentDialog(Assignment existing) {
-        JOptionPane.showMessageDialog(this, "The add and edit assignment dialog comes with story S7.",
-                "Procrastinot", JOptionPane.INFORMATION_MESSAGE);
+        if (service.getCourses().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Add a course first (Add course on the left).", "Procrastinot",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        AssignmentDialog dialog = new AssignmentDialog(this, service, existing, presenter.getSelectedCode());
+        dialog.setVisible(true);
+        if (dialog.wasSaved()) {
+            refreshTable();
+        }
     }
 
     private void editSelected() {

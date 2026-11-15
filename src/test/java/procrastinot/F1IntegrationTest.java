@@ -127,4 +127,21 @@ public class F1IntegrationTest {
         assertEquals("Project proposal", back.getTitle());
         assertEquals(DUE_1, back.getDueDate());
     }
+
+    @Test
+    public void deletingACourseRemovesItsAssignmentsFromTheFile() {
+        service.addCourse("Software Engineering", "COMP4220");
+        service.addCourse("Capstone", "COMP4990");
+        service.addAssignment("COMP4220", "Project proposal", DUE_1, 4);
+        service.addAssignment("COMP4220", "Sprint log", DUE_2, 3);
+        service.addAssignment("COMP4990", "Report draft", DUE_3, 6);
+        service.deleteCourse("COMP4220");
+        PlannerService reopened = newService();
+        assertEquals(1, reopened.getCourses().size());
+        assertEquals("COMP4990", reopened.getCourses().get(0).getCode());
+        List<Assignment> all = reopened.getAssignments(null);
+        assertEquals(1, all.size());
+        assertEquals("Report draft", all.get(0).getTitle());
+        assertTrue(reopened.getAssignments("COMP4220").isEmpty());
+    }
 }

@@ -1,15 +1,18 @@
 package procrastinot.gui;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import procrastinot.logic.PlannerService;
-import procrastinot.model.Assignment;
-import procrastinot.model.Course;
+import procrastinot.storage.JsonFileRepository;
 import procrastinot.storage.PlannerRepository;
+import procrastinot.storage.StorageException;
 
 public class App {
+    private static final Path DATA_FILE = Paths.get("procrastinot-data.json");
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(App::start);
     }
@@ -21,38 +24,16 @@ public class App {
             // the default look is fine
         }
         Ui.scaleFonts(1.35f);
-        PlannerService service = new PlannerService(createRepository());
-        new MainFrame(service).setVisible(true);
-    }
-
-    /**
-     * TODO after S5 is merged: replace the body with
-     *     return new procrastinot.storage.JsonFileRepository(java.nio.file.Paths.get("procrastinotdata.json"));
-     * and catch StorageException in start() to show its message. Until then data lives only while the app runs.
-     */
-    private static PlannerRepository createRepository() {
-        return new SessionRepository();
-    }
-
-    /** Keeps data in memory for the current run only. Replaced by the JSON file repository from S5. */
-    private static class SessionRepository implements PlannerRepository {
-        private List<Course> courses = new ArrayList<>();
-        private List<Assignment> assignments = new ArrayList<>();
-
-        @Override
-        public List<Course> loadCourses() {
-            return new ArrayList<>(courses);
-        }
-
-        @Override
-        public List<Assignment> loadAssignments() {
-            return new ArrayList<>(assignments);
-        }
-
-        @Override
-        public void save(List<Course> courses, List<Assignment> assignments) {
-            this.courses = new ArrayList<>(courses);
-            this.assignments = new ArrayList<>(assignments);
+        PlannerRepository repository = new JsonFileRepository(DATA_FILE);
+        PlannerService service = new PlannerService(repository);
+        try {
+            // The window reads the saved data when it is built, so a damaged file shows up here.
+            new MainFrame(service).setVisible(true);
+        } catch (StorageException e) {
+            JOptionPane.showMessageDialog(null, e.getMessage()
+                            + "\nThe file was not changed. Fix or remove it, then start the app again.",
+                    "Procrastinot", JOptionPane.ERROR_MESSAGE);
+            System.exit(1);
         }
     }
 }

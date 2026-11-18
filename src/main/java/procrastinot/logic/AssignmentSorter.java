@@ -1,14 +1,19 @@
 package procrastinot.logic;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import procrastinot.model.Assignment;
 
 /**
- * Sorts assignments by due date, priority or course (S9). Skeleton only: the real
- * sorting is added in S9.
+ * Sorts assignments by due date, priority or course (S9). It never changes the list it is given.
+ * Assignments that are equal for the chosen sort keep the order they had.
  */
 public class AssignmentSorter {
+
+    private static final Comparator<Assignment> BY_DUE_DATE = Comparator.comparing(Assignment::getDueDate);
+    private static final Comparator<Assignment> BY_PRIORITY = Comparator.comparing(Assignment::getPriority);
 
     /**
      * Returns a new, sorted list and leaves the given list unchanged.
@@ -18,6 +23,37 @@ public class AssignmentSorter {
      */
     public List<Assignment> sort(List<Assignment> assignments, SortOption option,
                                  Map<String, String> courseNamesByCode) {
-        throw new UnsupportedOperationException("Sorting is added in S9");
+        if (option == null) {
+            throw new IllegalArgumentException("A sort option is required.");
+        }
+        List<Assignment> sorted = new ArrayList<>(assignments);
+        sorted.sort(comparatorFor(option, courseNamesByCode));
+        return sorted;
+    }
+
+    private Comparator<Assignment> comparatorFor(SortOption option, Map<String, String> courseNamesByCode) {
+        switch (option) {
+            case DUE_DATE:
+                return BY_DUE_DATE.thenComparing(BY_PRIORITY);
+            case PRIORITY:
+                return BY_PRIORITY.thenComparing(BY_DUE_DATE);
+            case COURSE:
+                return byCourse(courseNamesByCode);
+            default:
+                throw new IllegalArgumentException("Unknown sort option: " + option);
+        }
+    }
+
+    /** Alphabetical by course name, ignoring case. The code breaks ties so each course stays together. */
+    private Comparator<Assignment> byCourse(Map<String, String> courseNamesByCode) {
+        return Comparator
+                .comparing((Assignment a) -> courseNameOf(a, courseNamesByCode), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(Assignment::getCourseCode);
+    }
+
+    /** The course name, or the code itself when no name is known. */
+    private String courseNameOf(Assignment assignment, Map<String, String> courseNamesByCode) {
+        String name = courseNamesByCode.get(assignment.getCourseCode());
+        return name == null ? assignment.getCourseCode() : name;
     }
 }

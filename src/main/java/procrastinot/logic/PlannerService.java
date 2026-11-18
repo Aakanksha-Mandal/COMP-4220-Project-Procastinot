@@ -1,5 +1,6 @@
 package procrastinot.logic;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,9 +15,16 @@ import procrastinot.storage.PlannerRepository;
  */
 public class PlannerService {
     private final PlannerRepository repository;
+    private final Clock clock;
 
     public PlannerService(PlannerRepository repository) {
+        this(repository, Clock.systemDefaultZone());
+    }
+
+    /** The clock decides what "today" is for overdue and "due this week". Tests pass a fixed clock. */
+    public PlannerService(PlannerRepository repository, Clock clock) {
         this.repository = repository;
+        this.clock = clock;
     }
 
     protected PlannerRepository getRepository() {
@@ -153,5 +161,22 @@ public class PlannerService {
         List<Assignment> assignments = repository.loadAssignments();
         assignments.get(indexOfAssignment(assignments, id)).setCompleted(completed);
         repository.save(repository.loadCourses(), assignments);
+    }
+
+    // Sprint 3 (F2). Skeleton only: each method is filled in by the story named next to it.
+
+    /** The same assignments as {@link #getAssignments(String)}, sorted. Added in S9. */
+    public List<Assignment> getAssignments(String courseCode, SortOption sort) {
+        throw new UnsupportedOperationException("Sorting is added in S9");
+    }
+
+    /** True when the assignment is overdue today. Added in S10. */
+    public boolean isOverdue(Assignment assignment) {
+        throw new UnsupportedOperationException("Overdue check is added in S10");
+    }
+
+    /** Assignments due this week, plus overdue ones, for one course or all when courseCode is null. Added in S11. */
+    public List<Assignment> getDueThisWeek(String courseCode) {
+        throw new UnsupportedOperationException("Week filter is added in S11");
     }
 }

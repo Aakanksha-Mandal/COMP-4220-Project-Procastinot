@@ -10,6 +10,7 @@ public class Assignment {
     private LocalDate dueDate;
     private double estimatedHours;
     private boolean completed;
+    private Priority priority;
 
     public Assignment(String id, String courseCode, String title, LocalDate dueDate, double estimatedHours) {
         this.id = id;
@@ -18,6 +19,7 @@ public class Assignment {
         this.dueDate = dueDate;
         this.estimatedHours = estimatedHours;
         this.completed = false;
+        this.priority = Priority.MEDIUM;
     }
 
     public String getId() {
@@ -62,5 +64,18 @@ public class Assignment {
 
     public void setCompleted(boolean completed) {
         this.completed = completed;
+    }
+
+    /**
+     * The priority, never null. Files saved before Sprint 3 have no priority, and Gson leaves
+     * the field empty for them, so an empty value is read as MEDIUM.
+     */
+    public Priority getPriority() {
+        return priority == null ? Priority.MEDIUM : priority;
+    }
+
+    /** Setting null puts the assignment back to the default, MEDIUM. */
+    public void setPriority(Priority priority) {
+        this.priority = priority == null ? Priority.MEDIUM : priority;
     }
 }

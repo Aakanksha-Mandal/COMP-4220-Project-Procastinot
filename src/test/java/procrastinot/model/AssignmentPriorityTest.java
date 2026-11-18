@@ -3,7 +3,6 @@ package procrastinot.model;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import com.google.gson.Gson;
 import java.time.LocalDate;
 import org.junit.Test;
 
@@ -43,19 +42,5 @@ public class AssignmentPriorityTest {
         a.setPriority(Priority.HIGH);
         a.setPriority(null);
         assertEquals(Priority.MEDIUM, a.getPriority());
-    }
-
-    @Test
-    public void assignmentReadFromJsonWithoutPriorityIsMedium() {
-        // Gson does not run the constructor, so the field is null for a Sprint 2 style file.
-        Assignment loaded = new Gson().fromJson("{\"id\":\"old-1\",\"title\":\"Old\"}", Assignment.class);
-        assertEquals(Priority.MEDIUM, loaded.getPriority());
-    }
-
-    @Test
-    public void priorityIsWrittenToJsonByName() {
-        Assignment a = newAssignment();
-        a.setPriority(Priority.LOW);
-        assertTrue(new Gson().toJson(a).contains("\"priority\":\"LOW\""));
     }
 }

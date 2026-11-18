@@ -1,0 +1,157 @@
+package procrastinot.logic;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import procrastinot.model.Assignment;
+import procrastinot.model.Course;
+import procrastinot.storage.PlannerRepository;
+
+/**
+ * The single entry point the GUI uses. Course methods are filled in by S1 and S2,
+ * assignment methods by S3 and S4. Until then they are stubs.
+ */
+public class PlannerService {
+    private final PlannerRepository repository;
+
+    public PlannerService(PlannerRepository repository) {
+        this.repository = repository;
+    }
+
+    protected PlannerRepository getRepository() {
+        return repository;
+    }
+
+    // Courses (S1, S2)
+
+    public Course addCourse(String name, String code) {
+        String cleanName = CourseValidator.validateName(name);
+        String cleanCode = CourseValidator.validateCode(code);
+        for (Course existing : repository.loadCourses()) {
+            if (existing.getCode().equalsIgnoreCase(cleanCode)) {
+                throw new ValidationException("A course with code " + cleanCode + " already exists.");
+            }
+        }
+        Course course = new Course(cleanName, cleanCode);
+        List<Course> courses = repository.loadCourses();
+        courses.add(course);
+        repository.save(courses, repository.loadAssignments());
+        return course;
+    }
+
+    public Course updateCourse(String oldCode, String name, String newCode) {
+        String stored = requireExistingCourse(oldCode);
+        String cleanName = CourseValidator.validateName(name);
+        String cleanCode = CourseValidator.validateCode(newCode);
+
+        List<Course> courses = repository.loadCourses();
+        Course target = null;
+        for (Course c : courses) {
+            if (c.getCode().equals(stored)) {
+                target = c;
+            } else if (c.getCode().equalsIgnoreCase(cleanCode)) {
+                throw new ValidationException("A course with code " + cleanCode + " already exists.");
+            }
+        }
+
+        target.setName(cleanName);
+        target.setCode(cleanCode);
+        List<Assignment> assignments = repository.loadAssignments();
+        for (Assignment a : assignments) {
+            if (a.getCourseCode().equals(stored)) {
+                a.setCourseCode(cleanCode);
+            }
+        }
+        repository.save(courses, assignments);
+        return target;
+    }
+
+    public void deleteCourse(String code) {
+        String stored = requireExistingCourse(code);
+        List<Course> courses = repository.loadCourses();
+        courses.removeIf(c -> c.getCode().equals(stored));
+        List<Assignment> assignments = repository.loadAssignments();
+        assignments.removeIf(a -> a.getCourseCode().equals(stored));
+        repository.save(courses,assignments);
+    }
+
+    public List<Course> getCourses() {
+        return repository.loadCourses();
+    }
+
+    // Assignments (S3, S4)
+
+    public Assignment addAssignment(String courseCode, String title, LocalDate dueDate, double estimatedHours) {
+        String code = requireExistingCourse(courseCode);
+        String cleanTitle = AssignmentValidator.validateTitle(title);
+        AssignmentValidator.validateDueDate(dueDate);
+        AssignmentValidator.validateHours(estimatedHours);
+
+        Assignment assignment = new Assignment(UUID.randomUUID().toString(), code, cleanTitle, dueDate, estimatedHours);
+        List<Assignment> assignments = repository.loadAssignments();
+        assignments.add(assignment);
+        repository.save(repository.loadCourses(), assignments);
+        return assignment;
+    }
+
+    /** Returns the stored code of an existing course, matching ignoring case and spaces. */
+    private String requireExistingCourse(String courseCode) {
+        String wanted = courseCode == null ? "" : courseCode.trim();
+        for (Course course : repository.loadCourses()) {
+            if (course.getCode().equalsIgnoreCase(wanted)) {
+                return course.getCode();
+            }
+        }
+        throw new ValidationException("Course not found: " + wanted);
+    }
+
+    /** Changes an assignment. Everything is checked first, so a failed edit leaves the stored one as it was. */
+    public Assignment updateAssignment(String id, String courseCode, String title,
+                                       LocalDate dueDate, double estimatedHours) {
+        List<Assignment> assignments = repository.loadAssignments();
+        int index = indexOfAssignment(assignments, id);
+        String code = requireExistingCourse(courseCode);
+        String cleanTitle = AssignmentValidator.validateTitle(title);
+        AssignmentValidator.validateDueDate(dueDate);
+        AssignmentValidator.validateHours(estimatedHours);
+
+        Assignment updated = new Assignment(id, code, cleanTitle, dueDate, estimatedHours);
+        updated.setCompleted(assignments.get(index).isCompleted());
+        assignments.set(index, updated);
+        repository.save(repository.loadCourses(), assignments);
+        return updated;
+    }
+
+    public void deleteAssignment(String id) {
+        List<Assignment> assignments = repository.loadAssignments();
+        assignments.remove(indexOfAssignment(assignments, id));
+        repository.save(repository.loadCourses(), assignments);
+    }
+
+    private int indexOfAssignment(List<Assignment> assignments, String id) {
+        for (int i = 0; i < assignments.size(); i++) {
+            if (assignments.get(i).getId().equals(id)) {
+                return i;
+            }
+        }
+        throw new ValidationException("Assignment not found.");
+    }
+
+    /** Assignments of one course, or of every course when courseCode is null. */
+    public List<Assignment> getAssignments(String courseCode) {
+        List<Assignment> result = new ArrayList<>();
+        for (Assignment assignment : repository.loadAssignments()) {
+            if (courseCode == null || assignment.getCourseCode().equalsIgnoreCase(courseCode.trim())) {
+                result.add(assignment);
+            }
+        }
+        return result;
+    }
+
+    public void markCompleted(String id, boolean completed) {
+        List<Assignment> assignments = repository.loadAssignments();
+        assignments.get(indexOfAssignment(assignments, id)).setCompleted(completed);
+        repository.save(repository.loadCourses(), assignments);
+    }
+}

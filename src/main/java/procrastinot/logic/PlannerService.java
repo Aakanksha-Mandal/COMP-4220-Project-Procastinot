@@ -206,6 +206,6 @@ public class PlannerService {
 
     /** Assignments due this week, plus overdue ones, for one course or all when courseCode is null. Added in S11. */
     public List<Assignment> getDueThisWeek(String courseCode) {
-        throw new UnsupportedOperationException("Week filter is added in S11");
+        return new WeekFilter(clock).dueThisWeek(getAssignments(courseCode));
     }
 }

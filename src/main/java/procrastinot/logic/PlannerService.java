@@ -172,7 +172,7 @@ public class PlannerService {
 
     /** True when the assignment is overdue today. Added in S10. */
     public boolean isOverdue(Assignment assignment) {
-        throw new UnsupportedOperationException("Overdue check is added in S10");
+        return new OverdueChecker(clock).isOverdue(assignment);
     }
 
     /** Assignments due this week, plus overdue ones, for one course or all when courseCode is null. Added in S11. */

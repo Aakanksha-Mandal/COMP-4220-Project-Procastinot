@@ -143,4 +143,26 @@ public class JsonFileRepositoryTest {
         assertTrue(repo.loadCourses().isEmpty());
         assertTrue(repo.loadAssignments().isEmpty());
     }
+
+    @Test
+    public void onlyNullGivesClearError() throws IOException {
+        writeFile("null");
+        try {
+            new JsonFileRepository(file()).loadCourses();
+            fail("Expected a StorageException");
+        } catch (StorageException e) {
+            assertTrue(e.getMessage().contains("procrastinot-data.json"));
+        }
+    }
+
+    @Test
+    public void onlyNullIsNotChanged() throws IOException {
+        writeFile("null");
+        try {
+            new JsonFileRepository(file()).loadCourses();
+            fail("Expected a StorageException");
+        } catch (StorageException expected) {
+        }
+        assertEquals("null", Files.readString(file(), StandardCharsets.UTF_8));
+    }
 }

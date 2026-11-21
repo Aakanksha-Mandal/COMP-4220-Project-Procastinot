@@ -1,6 +1,7 @@
 package procrastinot.logic;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import procrastinot.model.Assignment;
 
 /**
@@ -16,6 +17,10 @@ public class OverdueChecker {
 
     /** True when the assignment is not completed and its due date is before today. */
     public boolean isOverdue(Assignment assignment) {
-        throw new UnsupportedOperationException("Overdue check is added in S10");
+        if (assignment.isCompleted()) {
+            return false;
+        }
+        LocalDate today = LocalDate.now(clock);
+        return assignment.getDueDate().isBefore(today);
     }
 }

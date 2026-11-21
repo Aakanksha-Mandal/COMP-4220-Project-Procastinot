@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import org.junit.Test;
 import procrastinot.model.Assignment;
+import procrastinot.storage.InMemoryRepository;
 
 // Tests for S10: deciding whether an assignment is overdue, with a fixed "today".
 public class OverdueCheckerTest {
@@ -64,5 +65,21 @@ public class OverdueCheckerTest {
     public void dueTodayBecomesOverdueWhenTheClockMovesToTheNextDay() {
         OverdueChecker nextDay = new OverdueChecker(clockOn(TODAY.plusDays(1)));
         assertTrue(nextDay.isOverdue(dueOn(TODAY)));
+    }
+
+    @Test
+    public void serviceSaysOverdueForAnAssignmentDueYesterday() {
+        PlannerService service = new PlannerService(new InMemoryRepository(), clockOn(TODAY));
+        service.addCourse("Software Engineering", "COMP4220");
+        Assignment a = service.addAssignment("COMP4220", "Essay", TODAY.minusDays(1), 2);
+        assertTrue(service.isOverdue(a));
+    }
+
+    @Test
+    public void serviceSaysNotOverdueForAnAssignmentDueToday() {
+        PlannerService service = new PlannerService(new InMemoryRepository(), clockOn(TODAY));
+        service.addCourse("Software Engineering", "COMP4220");
+        Assignment a = service.addAssignment("COMP4220", "Essay", TODAY, 2);
+        assertFalse(service.isOverdue(a));
     }
 }

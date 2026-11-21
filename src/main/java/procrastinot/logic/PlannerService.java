@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 import procrastinot.model.Assignment;
 import procrastinot.model.Course;
+import procrastinot.model.Priority;
 import procrastinot.storage.PlannerRepository;
 
 /**
@@ -92,13 +93,21 @@ public class PlannerService {
 
     // Assignments (S3, S4)
 
+    /** Adds an assignment with the default priority, MEDIUM. */
     public Assignment addAssignment(String courseCode, String title, LocalDate dueDate, double estimatedHours) {
+        return addAssignment(courseCode, title, dueDate, estimatedHours, Priority.MEDIUM);
+    }
+
+    /** Adds an assignment with the chosen priority. A null priority gives MEDIUM. */
+    public Assignment addAssignment(String courseCode, String title, LocalDate dueDate,
+                                    double estimatedHours, Priority priority) {
         String code = requireExistingCourse(courseCode);
         String cleanTitle = AssignmentValidator.validateTitle(title);
         AssignmentValidator.validateDueDate(dueDate);
         AssignmentValidator.validateHours(estimatedHours);
 
         Assignment assignment = new Assignment(UUID.randomUUID().toString(), code, cleanTitle, dueDate, estimatedHours);
+        assignment.setPriority(priority);
         List<Assignment> assignments = repository.loadAssignments();
         assignments.add(assignment);
         repository.save(repository.loadCourses(), assignments);
@@ -116,9 +125,18 @@ public class PlannerService {
         throw new ValidationException("Course not found: " + wanted);
     }
 
-    /** Changes an assignment. Everything is checked first, so a failed edit leaves the stored one as it was. */
+    /** Changes an assignment and keeps its current priority. */
     public Assignment updateAssignment(String id, String courseCode, String title,
                                        LocalDate dueDate, double estimatedHours) {
+        return updateAssignment(id, courseCode, title, dueDate, estimatedHours, null);
+    }
+
+    /**
+     * Changes an assignment. A null priority keeps the current one. Everything is checked first,
+     * so a failed edit leaves the stored one as it was.
+     */
+    public Assignment updateAssignment(String id, String courseCode, String title,
+                                       LocalDate dueDate, double estimatedHours, Priority priority) {
         List<Assignment> assignments = repository.loadAssignments();
         int index = indexOfAssignment(assignments, id);
         String code = requireExistingCourse(courseCode);
@@ -126,8 +144,10 @@ public class PlannerService {
         AssignmentValidator.validateDueDate(dueDate);
         AssignmentValidator.validateHours(estimatedHours);
 
+        Assignment old = assignments.get(index);
         Assignment updated = new Assignment(id, code, cleanTitle, dueDate, estimatedHours);
-        updated.setCompleted(assignments.get(index).isCompleted());
+        updated.setCompleted(old.isCompleted());
+        updated.setPriority(priority != null ? priority : old.getPriority());
         assignments.set(index, updated);
         repository.save(repository.loadCourses(), assignments);
         return updated;
@@ -181,7 +201,7 @@ public class PlannerService {
 
     /** True when the assignment is overdue today. Added in S10. */
     public boolean isOverdue(Assignment assignment) {
-        throw new UnsupportedOperationException("Overdue check is added in S10");
+        return new OverdueChecker(clock).isOverdue(assignment);
     }
 
     /** Assignments due this week, plus overdue ones, for one course or all when courseCode is null. Added in S11. */

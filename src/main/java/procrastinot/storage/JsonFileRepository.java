@@ -67,6 +67,9 @@ public class JsonFileRepository implements PlannerRepository {
                 throw new StorageException("The data file " + file + " is empty", null);
             }
             FileData parsed = gson.fromJson(text, FileData.class);
+            if (parsed == null) {
+                throw new StorageException("The data file " + file + " has no planner data in it", null);
+            }
             if (parsed.courses == null) {
                 parsed.courses = new ArrayList<>();
             }

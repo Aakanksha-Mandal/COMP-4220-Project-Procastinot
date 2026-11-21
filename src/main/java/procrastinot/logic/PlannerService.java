@@ -3,7 +3,9 @@ package procrastinot.logic;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import procrastinot.model.Assignment;
 import procrastinot.model.Course;
@@ -185,9 +187,16 @@ public class PlannerService {
 
     // Sprint 3 (F2). Skeleton only: each method is filled in by the story named next to it.
 
-    /** The same assignments as {@link #getAssignments(String)}, sorted. Added in S9. */
+    /**
+     * The same assignments as {@link #getAssignments(String)}, sorted. The stored data is not changed.
+     * Sorting by course uses the course names, so the service looks them up here.
+     */
     public List<Assignment> getAssignments(String courseCode, SortOption sort) {
-        throw new UnsupportedOperationException("Sorting is added in S9");
+        Map<String, String> courseNames = new HashMap<>();
+        for (Course course : repository.loadCourses()) {
+            courseNames.put(course.getCode(), course.getName());
+        }
+        return new AssignmentSorter().sort(getAssignments(courseCode), sort, courseNames);
     }
 
     /** True when the assignment is overdue today. Added in S10. */

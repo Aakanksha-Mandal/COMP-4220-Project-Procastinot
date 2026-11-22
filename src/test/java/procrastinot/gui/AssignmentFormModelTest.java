@@ -13,6 +13,7 @@ import procrastinot.gui.AssignmentFormModel.Field;
 import procrastinot.logic.PlannerService;
 import procrastinot.logic.ValidationException;
 import procrastinot.model.Assignment;
+import procrastinot.model.Priority;
 import procrastinot.storage.InMemoryRepository;
 
 /**
@@ -29,6 +30,7 @@ public class AssignmentFormModelTest {
         String lastTitle;
         LocalDate lastDue;
         double lastHours;
+        Priority lastPriority;
 
         FakeService() {
             super(new InMemoryRepository());
@@ -50,19 +52,21 @@ public class AssignmentFormModelTest {
         }
 
         @Override
-        public Assignment addAssignment(String courseCode, String title, LocalDate dueDate, double hours) {
+        public Assignment addAssignment(String courseCode, String title, LocalDate dueDate, double hours,
+                                        Priority priority) {
             check(title, dueDate, hours);
             addCalls++;
             lastCourse = courseCode;
             lastTitle = title;
             lastDue = dueDate;
             lastHours = hours;
+            lastPriority = priority;
             return new Assignment("new-id", courseCode, title, dueDate, hours);
         }
 
         @Override
         public Assignment updateAssignment(String id, String courseCode, String title, LocalDate dueDate,
-                                           double hours) {
+                                           double hours, Priority priority) {
             check(title, dueDate, hours);
             updateCalls++;
             lastId = id;
@@ -70,6 +74,7 @@ public class AssignmentFormModelTest {
             lastTitle = title;
             lastDue = dueDate;
             lastHours = hours;
+            lastPriority = priority;
             return new Assignment(id, courseCode, title, dueDate, hours);
         }
     }
@@ -203,5 +208,65 @@ public class AssignmentFormModelTest {
         AssignmentFormModel editForm = new AssignmentFormModel(service, a);
         assertFalse(editForm.save("ER diagram", "COMP3150", "2026-11-22", "x").isEmpty());
         assertEquals(0, service.updateCalls);
+    }
+
+    // Sprint 3 (S12): the priority picker
+
+    private Assignment existingWith(Priority priority) {
+        Assignment a = new Assignment("id-7", "COMP3150", "ER diagram", LocalDate.of(2026, 11, 22), 3);
+        a.setPriority(priority);
+        return a;
+    }
+
+    @Test
+    public void addModeStartsOnMedium() {
+        assertEquals(Priority.MEDIUM, addForm.initialPriority());
+    }
+
+    @Test
+    public void addingWithNoPriorityChosenSavesMedium() {
+        assertTrue(addForm.save("Essay", "COMP4220", "2026-11-20", "2").isEmpty());
+        assertEquals(Priority.MEDIUM, service.lastPriority);
+    }
+
+    @Test
+    public void addingPassesEachChosenPriorityToTheService() {
+        for (Priority p : Priority.values()) {
+            assertTrue(addForm.save("Essay", "COMP4220", "2026-11-20", "2", p).isEmpty());
+            assertEquals(p, service.lastPriority);
+        }
+        assertEquals(3, service.addCalls);
+    }
+
+    @Test
+    public void editModeStartsWithTheCurrentPriority() {
+        assertEquals(Priority.HIGH, new AssignmentFormModel(service, existingWith(Priority.HIGH)).initialPriority());
+        assertEquals(Priority.LOW, new AssignmentFormModel(service, existingWith(Priority.LOW)).initialPriority());
+    }
+
+    @Test
+    public void editingWithNoPriorityChosenKeepsTheCurrentOne() {
+        AssignmentFormModel editForm = new AssignmentFormModel(service, existingWith(Priority.HIGH));
+        assertTrue(editForm.save("ER diagram", "COMP3150", "2026-11-22", "3").isEmpty());
+        assertEquals(Priority.HIGH, service.lastPriority);
+    }
+
+    @Test
+    public void editingCanChangeThePriority() {
+        AssignmentFormModel editForm = new AssignmentFormModel(service, existingWith(Priority.HIGH));
+        assertTrue(editForm.save("ER diagram", "COMP3150", "2026-11-22", "3", Priority.LOW).isEmpty());
+        assertEquals(Priority.LOW, service.lastPriority);
+        assertEquals(1, service.updateCalls);
+    }
+
+    @Test
+    public void aFailedSaveDoesNotCallTheServiceEvenWithAPriorityChosen() {
+        Map<Field, String> messages = addForm.save("", "COMP4220", "2026-11-20", "2", Priority.HIGH);
+        assertEquals("Title cannot be empty", messages.get(Field.TITLE));
+        assertEquals(0, service.addCalls);
+
+        Map<Field, String> bad = addForm.save("Essay", "COMP4220", "not a date", "2", Priority.HIGH);
+        assertEquals(AssignmentFormModel.DATE_MESSAGE, bad.get(Field.DUE_DATE));
+        assertEquals(0, service.addCalls);
     }
 }

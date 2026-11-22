@@ -20,6 +20,7 @@ import javax.swing.JTextField;
 import procrastinot.logic.PlannerService;
 import procrastinot.model.Assignment;
 import procrastinot.model.Course;
+import procrastinot.model.Priority;
 
 public class AssignmentDialog extends JDialog {
     private final AssignmentFormModel form;
@@ -28,6 +29,7 @@ public class AssignmentDialog extends JDialog {
     private final JComboBox<Course> courseBox = new JComboBox<>();
     private final JTextField titleField = new JTextField(24);
     private final JTextField dueField = new JTextField(10);
+    private final JComboBox<Priority> priorityBox = new JComboBox<>(Priority.values());
     private final JTextField hoursField = new JTextField(6);
 
     private final JLabel titleError = errorLabel();
@@ -49,6 +51,8 @@ public class AssignmentDialog extends JDialog {
                 courseBox.setSelectedItem(c);
             }
         }
+        priorityBox.setRenderer(new PriorityRenderer());
+        priorityBox.setSelectedItem(form.initialPriority()); // Medium when adding, the current one when editing
         titleField.setText(form.initialTitle());
         dueField.setText(form.initialDueDateText());
         hoursField.setText(form.initialHoursText());
@@ -57,7 +61,8 @@ public class AssignmentDialog extends JDialog {
         addRow(fields, 0, "Course", courseBox, courseError);
         addRow(fields, 1, "Title", titleField, titleError);
         addRow(fields, 2, "Due date (yyyy-MM-dd)", dueField, dueError);
-        addRow(fields, 3, "Estimated hours", hoursField, hoursError);
+        addRow(fields, 3, "Priority", priorityBox, new JLabel(" "));
+        addRow(fields, 4, "Estimated hours", hoursField, hoursError);
 
         JButton save = new JButton("Save");
         JButton cancel = new JButton("Cancel");
@@ -89,7 +94,8 @@ public class AssignmentDialog extends JDialog {
                 titleField.getText(),
                 course == null ? null : course.getCode(),
                 dueField.getText(),
-                hoursField.getText());
+                hoursField.getText(),
+                (Priority) priorityBox.getSelectedItem());
         if (messages.isEmpty()) {
             saved = true;
             dispose();
@@ -134,6 +140,15 @@ public class AssignmentDialog extends JDialog {
         c.fill = GridBagConstraints.NONE;
         c.weightx = 0;
         panel.add(error, c);
+    }
+
+    private static class PriorityRenderer extends DefaultListCellRenderer {
+        @Override
+        public Component getListCellRendererComponent(JList<?> l, Object value, int index, boolean selected,
+                                                      boolean focus) {
+            Object text = value instanceof Priority ? PriorityLabels.label((Priority) value) : value;
+            return super.getListCellRendererComponent(l, text, index, selected, focus);
+        }
     }
 
     private static class CourseRenderer extends DefaultListCellRenderer {

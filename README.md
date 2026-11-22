@@ -20,7 +20,7 @@ Built for **COMP-4220** (University of Windsor, Fall 2026) as an Agile team proj
 |---|---|
 | Repository | https://github.com/COMP4220-PROJECT-F26/git_happens |
 | Project board | https://github.com/orgs/COMP4220-PROJECT-F26/projects/11 |
-| Current sprint | Sprint 2 (Nov 12 to Nov 18): Feature 1, courses and assignments |
+| Current sprint | Sprint 3 (Nov 19 to Nov 25): Feature 2, deadlines and priority |
 
 ## Contents
 
@@ -40,8 +40,8 @@ The work is split into three features, one per sprint.
 
 | Feature | Sprint | What it gives the student | Status |
 |---|---|---|---|
-| **F1** Courses and assignments | 2 | Add, edit and delete courses and assignments, see them in a table, save and load them | In progress |
-| **F2** Deadlines and priority | 3 | Priority levels, sorting, overdue detection, a "due this week" filter | Planned |
+| **F1** Courses and assignments | 2 | Add, edit and delete courses and assignments, see them in a table, save and load them | Done (Sprint 2) |
+| **F2** Deadlines and priority | 3 | Priority levels, sorting, overdue detection, a "due this week" filter | Done (Sprint 3) |
 | **F3** Workload and conflicts | 4 | Hours due per day, a warning when a day is overloaded | Planned |
 
 Rules the app follows:
@@ -53,7 +53,16 @@ Rules the app follows:
 | Deleting a course | Also deletes that course's assignments |
 | Failed edit | Leaves the saved item as it was |
 
-What works today: the main window with a course list and an assignment table, and the assignment rules above (add, edit, delete and mark completed). Saving to a file, and adding and editing courses end to end, are still being built in Sprint 2.
+What works today:
+
+- Add, edit and delete courses and assignments, and mark an assignment completed.
+- Everything is saved to a file and is still there the next time the app opens.
+- Give each assignment a priority (High, Medium or Low). New assignments start at Medium.
+- Sort the table by due date, by priority or by course name.
+- Overdue work is highlighted. An assignment is overdue when it is not completed and its due date has passed. Due today is not overdue.
+- A "Due this week" tick box shows only incomplete work due from today through the next 6 days, plus anything overdue.
+
+Hours per day and the overloaded day warning (F3) are planned for Sprint 4.
 
 ## 2. Prerequisites
 
@@ -66,7 +75,9 @@ Check with `java -version` and `mvn -version`.
 
 ## 3. Configuration and data setup
 
-No database and no accounts are needed. Once saving is added (story S5), the app will keep its data in one local JSON file named `procrastinot-data.json`. Until then, data lives only while the app is open.
+No database and no accounts are needed. The app keeps its data in one JSON file named `procrastinot-data.json`, created in the folder you start the app from. Delete the file to start with an empty planner.
+
+A data file saved before Sprint 3 has no priorities. It still loads, and every assignment in it gets Medium. If the file is damaged, the app shows an error and leaves the file as it was.
 
 ## 4. How to build
 
@@ -78,13 +89,15 @@ This compiles the code, runs the tests and produces a coverage report in `target
 
 ## 5. How to run
 
-After building:
+From the project folder:
 
 ```bash
-java -cp target/classes procrastinot.gui.App
+mvn -q compile exec:java -Dexec.mainClass=procrastinot.gui.App
 ```
 
-The window opens with a **Courses** panel on the left and an **assignment table** on the right.
+Maven puts the Gson library on the classpath for you. Running `java -cp target/classes procrastinot.gui.App` on its own does not work, because Gson is missing from that classpath.
+
+The window opens with a **Courses** panel on the left and an **assignment table** on the right. Above the table are the sort control and the **Due this week** tick box. Add or edit an assignment to choose its priority.
 
 ## 6. How to run the tests
 
@@ -98,7 +111,11 @@ Tests use **JUnit 4**. The business rules live in plain classes that do not open
 |---|---|
 | Assignment add | Title, due date, hours and course checks, unique ids, listing by course |
 | Assignment edit and delete | Edits that fail leave data unchanged, delete, mark completed |
-| GUI logic | Table rows and the presenter that connects the window to the service |
+| Courses | Add, edit and delete, validation, deleting a course removes its assignments |
+| Storage | Saving and loading the JSON file, empty or damaged files, old files without a priority |
+| Priority, sorting, overdue, due this week | Each rule on its own, with a fixed clock for the date rules |
+| GUI logic | Table rows, the filter bar and the presenter that connects the window to the service |
+| Integration | F1 and F2 end to end through the service and the real JSON file, including a restart |
 
 ## 7. Repository and branches
 
@@ -116,15 +133,16 @@ Every change goes through an issue, a branch and a reviewed pull request into `d
 
 ```
 src/main/java/procrastinot/
-  model/     Course, Assignment
-  logic/     PlannerService (the one entry point for the window), validation rules
-  storage/   PlannerRepository (where data is kept)
-  gui/       Swing window, panels and the table model
+  model/     Course, Assignment, Priority
+  logic/     PlannerService (the one entry point for the window), validation rules,
+             AssignmentSorter, OverdueChecker, WeekFilter
+  storage/   PlannerRepository, JsonFileRepository (the JSON file)
+  gui/       Swing window, panels, filter bar, dialog and the table model
 src/test/java/procrastinot/
              JUnit tests, plus an in memory repository used by the tests
 ```
 
-The window only talks to `PlannerService`. Logic never reads today's date by itself, so date based rules in later sprints stay easy to test.
+The window only talks to `PlannerService`. Logic never reads today's date by itself. OverdueChecker and WeekFilter are given a clock, so the tests can fix "today" to any date.
 
 ## 9. Team
 

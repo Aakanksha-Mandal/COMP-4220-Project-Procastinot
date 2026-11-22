@@ -18,6 +18,7 @@ public class MainFrame extends JFrame {
     private final PlannerService service;
     private final PlannerPresenter presenter;
     private final AssignmentTablePanel tablePanel = new AssignmentTablePanel();
+    private final FilterBar filterBar;
     private final CoursePanel coursePanel;
     private final JLabel statusBar = new JLabel(" ");
 
@@ -26,6 +27,7 @@ public class MainFrame extends JFrame {
         this.service = service;
         this.presenter = new PlannerPresenter(service);
         this.coursePanel = new CoursePanel(presenter, this::refresh, this::refreshTable);
+        this.filterBar = new FilterBar(presenter, this::refreshTable);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(1100, 700);
@@ -54,8 +56,12 @@ public class MainFrame extends JFrame {
         toolbar.add(edit);
         toolbar.add(delete);
 
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(toolbar, BorderLayout.NORTH);
+        top.add(filterBar, BorderLayout.SOUTH);
+
         JPanel panel = new JPanel(new BorderLayout());
-        panel.add(toolbar, BorderLayout.NORTH);
+        panel.add(top, BorderLayout.NORTH);
         panel.add(tablePanel, BorderLayout.CENTER);
         return panel;
     }
@@ -70,7 +76,7 @@ public class MainFrame extends JFrame {
     /** Reloads only the table and the status line (used when the course selection changes). */
     public void refreshTable() {
         List<Assignment> rows = presenter.getRows();
-        tablePanel.setData(rows, presenter.emptyMessage(rows));
+        tablePanel.setData(rows, presenter.emptyMessage(rows), presenter::isOverdue);
         statusBar.setText(presenter.statusText(rows));
     }
 

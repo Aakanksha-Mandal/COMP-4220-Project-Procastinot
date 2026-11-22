@@ -51,9 +51,9 @@ public class AssignmentSorter {
                 .thenComparing(Assignment::getCourseCode);
     }
 
-    /** The course name, or the code itself when no name is known. */
+    /** The course name, or the code itself when no name is known or no map was given. */
     private String courseNameOf(Assignment assignment, Map<String, String> courseNamesByCode) {
-        String name = courseNamesByCode.get(assignment.getCourseCode());
+        String name = courseNamesByCode == null ? null : courseNamesByCode.get(assignment.getCourseCode());
         return name == null ? assignment.getCourseCode() : name;
     }
 }

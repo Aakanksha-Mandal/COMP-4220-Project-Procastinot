@@ -182,6 +182,21 @@ public class AssignmentSorterTest {
         assertEquals(Arrays.asList("se", "unknown"), ids(result));
     }
 
+    // P-21: no course name map at all
+    @Test
+    public void courseSortWithoutANameMapFallsBackToCodes() {
+        List<Assignment> result = sorter.sort(listOf(make("math", "MATH1250", DAY1, Priority.MEDIUM),
+                make("se", "COMP4220", DAY1, Priority.MEDIUM)), SortOption.COURSE, null);
+        assertEquals(Arrays.asList("se", "math"), ids(result));
+    }
+
+    @Test
+    public void otherSortsStillWorkWithoutANameMap() {
+        List<Assignment> result = sorter.sort(listOf(make("late", "COMP4220", DAY2, Priority.HIGH),
+                make("early", "COMP4220", DAY1, Priority.LOW)), SortOption.DUE_DATE, null);
+        assertEquals(Arrays.asList("early", "late"), ids(result));
+    }
+
     @Test
     public void sameCourseKeepsTheOriginalOrder() {
         List<Assignment> result = sorter.sort(listOf(make("second", "COMP4220", DAY3, Priority.LOW),

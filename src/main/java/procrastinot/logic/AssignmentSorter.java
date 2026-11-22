@@ -15,6 +15,10 @@ public class AssignmentSorter {
     private static final Comparator<Assignment> BY_DUE_DATE = Comparator.comparing(Assignment::getDueDate);
     private static final Comparator<Assignment> BY_PRIORITY = Comparator.comparing(Assignment::getPriority);
 
+    // Each order names its tie rule here, so the rule is written once.
+    private static final Comparator<Assignment> DUE_DATE_THEN_PRIORITY = BY_DUE_DATE.thenComparing(BY_PRIORITY);
+    private static final Comparator<Assignment> PRIORITY_THEN_DUE_DATE = BY_PRIORITY.thenComparing(BY_DUE_DATE);
+
     /**
      * Returns a new, sorted list and leaves the given list unchanged.
      *
@@ -32,16 +36,11 @@ public class AssignmentSorter {
     }
 
     private Comparator<Assignment> comparatorFor(SortOption option, Map<String, String> courseNamesByCode) {
-        switch (option) {
-            case DUE_DATE:
-                return BY_DUE_DATE.thenComparing(BY_PRIORITY);
-            case PRIORITY:
-                return BY_PRIORITY.thenComparing(BY_DUE_DATE);
-            case COURSE:
-                return byCourse(courseNamesByCode);
-            default:
-                throw new IllegalArgumentException("Unknown sort option: " + option);
-        }
+        return switch (option) {
+            case DUE_DATE -> DUE_DATE_THEN_PRIORITY;
+            case PRIORITY -> PRIORITY_THEN_DUE_DATE;
+            case COURSE -> byCourse(courseNamesByCode);
+        };
     }
 
     /** Alphabetical by course name, ignoring case. The code breaks ties so each course stays together. */

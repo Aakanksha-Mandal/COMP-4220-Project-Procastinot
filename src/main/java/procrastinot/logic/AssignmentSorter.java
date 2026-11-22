@@ -32,16 +32,11 @@ public class AssignmentSorter {
     }
 
     private Comparator<Assignment> comparatorFor(SortOption option, Map<String, String> courseNamesByCode) {
-        switch (option) {
-            case DUE_DATE:
-                return BY_DUE_DATE.thenComparing(BY_PRIORITY);
-            case PRIORITY:
-                return BY_PRIORITY.thenComparing(BY_DUE_DATE);
-            case COURSE:
-                return byCourse(courseNamesByCode);
-            default:
-                throw new IllegalArgumentException("Unknown sort option: " + option);
-        }
+        return switch (option) {
+            case DUE_DATE -> BY_DUE_DATE.thenComparing(BY_PRIORITY);
+            case PRIORITY -> BY_PRIORITY.thenComparing(BY_DUE_DATE);
+            case COURSE -> byCourse(courseNamesByCode);
+        };
     }
 
     /** Alphabetical by course name, ignoring case. The code breaks ties so each course stays together. */

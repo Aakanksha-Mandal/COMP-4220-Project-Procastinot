@@ -7,6 +7,7 @@ import java.util.Map;
 import procrastinot.logic.PlannerService;
 import procrastinot.logic.ValidationException;
 import procrastinot.model.Assignment;
+import procrastinot.model.Priority;
 
 /**
  * The logic behind the add and edit assignment dialog. It has no Swing code.
@@ -55,11 +56,22 @@ public class AssignmentFormModel {
         return hours == Math.rint(hours) ? String.valueOf((long) hours) : String.valueOf(hours);
     }
 
+    /** The priority to pre-select: the edited assignment's priority, otherwise Medium. */
+    public Priority initialPriority() {
+        return existing == null ? Priority.MEDIUM : existing.getPriority();
+    }
+
+    /** Saves with no priority chosen: a new assignment gets Medium and an edited one keeps its priority. */
+    public Map<Field, String> save(String title, String courseCode, String dueDateText, String hoursText) {
+        return save(title, courseCode, dueDateText, hoursText, null);
+    }
+
     /**
      * Tries to save. Returns an empty map when it worked, otherwise one message per field.
-     * Nothing is stored when there is a message.
+     * Nothing is stored when there is a message. A null priority means "none chosen" (see {@link #initialPriority()}).
      */
-    public Map<Field, String> save(String title, String courseCode, String dueDateText, String hoursText) {
+    public Map<Field, String> save(String title, String courseCode, String dueDateText, String hoursText,
+                                   Priority priority) {
         Map<Field, String> messages = new EnumMap<>(Field.class);
 
         LocalDate dueDate = null;
@@ -87,11 +99,12 @@ public class AssignmentFormModel {
         }
 
         // A blank date goes on as null so the validator gives its own "required" message.
+        Priority chosen = priority == null ? initialPriority() : priority;
         try {
             if (existing == null) {
-                service.addAssignment(courseCode, title, dueDate, hours);
+                service.addAssignment(courseCode, title, dueDate, hours, chosen);
             } else {
-                service.updateAssignment(existing.getId(), courseCode, title, dueDate, hours);
+                service.updateAssignment(existing.getId(), courseCode, title, dueDate, hours, chosen);
             }
         } catch (ValidationException e) {
             messages.put(fieldFor(e.getMessage()), e.getMessage());

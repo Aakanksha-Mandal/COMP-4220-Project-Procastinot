@@ -208,4 +208,29 @@ public class PlannerService {
     public List<Assignment> getDueThisWeek(String courseCode) {
         return new WeekFilter(clock).dueThisWeek(getAssignments(courseCode));
     }
+
+    // Sprint 4 (F3). Skeleton only: each method is filled in by the story named next to it.
+
+    /**
+     * Hours due on each day for every course, from today for the given number of days. Every day is
+     * in the map, 0 when nothing is due. Added in S13.
+     */
+    public Map<LocalDate, Double> workloadByDay(int days) {
+        throw new UnsupportedOperationException("Added in S13");
+    }
+
+    /** The overloaded days from today for the given number of days, in date order. Added in S14. */
+    public List<LocalDate> findOverloadedDays(int days) {
+        throw new UnsupportedOperationException("Added in S14");
+    }
+
+    /** The hours a day can hold before it counts as overloaded. Starts at 8. Added in S14. */
+    public double getDailyLimit() {
+        throw new UnsupportedOperationException("Added in S14");
+    }
+
+    /** Changes the daily limit. It must be above 0 and at most 24. Added in S14. */
+    public void setDailyLimit(double hours) {
+        throw new UnsupportedOperationException("Added in S14");
+    }
 }

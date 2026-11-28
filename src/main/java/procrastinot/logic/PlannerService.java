@@ -216,7 +216,7 @@ public class PlannerService {
      * in the map, 0 when nothing is due. Added in S13.
      */
     public Map<LocalDate, Double> workloadByDay(int days) {
-        throw new UnsupportedOperationException("Added in S13");
+        return new WorkloadCalculator().hoursByDay(getAssignments(null), LocalDate.now(clock), days);
     }
 
     /** The overloaded days from today for the given number of days, in date order. Added in S14. */

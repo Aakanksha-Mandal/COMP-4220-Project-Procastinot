@@ -15,8 +15,10 @@ import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import procrastinot.logic.OverloadWarning;
 import procrastinot.logic.PlannerService;
 import procrastinot.model.Assignment;
 import procrastinot.model.Course;
@@ -95,10 +97,14 @@ public class AssignmentDialog extends JDialog {
                 course == null ? null : course.getCode(),
                 dueField.getText(),
                 hoursField.getText(),
-                (Priority) priorityBox.getSelectedItem());
+                (Priority) priorityBox.getSelectedItem(),
+                this::confirmOverload);
         if (messages.isEmpty()) {
-            saved = true;
-            dispose();
+            if (form.wasStored()) {
+                saved = true;
+                dispose();
+            }
+            // Otherwise the student answered No to the overload warning: the dialog stays open as it was.
             return;
         }
         show(titleError, messages.get(AssignmentFormModel.Field.TITLE));
@@ -107,6 +113,15 @@ public class AssignmentDialog extends JDialog {
         show(hoursError, messages.get(AssignmentFormModel.Field.HOURS));
         show(generalError, messages.get(AssignmentFormModel.Field.GENERAL));
         pack();
+    }
+
+    /** The Yes or No question shown when saving would put a day above the daily limit (S16). */
+    private boolean confirmOverload(OverloadWarning warning) {
+        Object[] options = {"Yes", "No"};
+        String text = "<html><body style='width: 380px'>" + warning.message() + "<br><br>Save anyway?</body></html>";
+        int choice = JOptionPane.showOptionDialog(this, text, "Overloaded day", JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE, null, options, options[1]);
+        return choice == 0;
     }
 
     private void clearMessages() {

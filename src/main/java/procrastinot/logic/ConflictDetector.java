@@ -20,12 +20,17 @@ public class ConflictDetector {
     /** Hours are added as decimals, so a total can be a hair above the limit because of rounding. */
     private static final double TOLERANCE = 1e-9;
 
+    /** True when the hours are above the limit. Exactly at the limit is fine. */
+    public boolean isOverloaded(double hours, double limit) {
+        return hours > limit + TOLERANCE;
+    }
+
     /** The days whose hours are above the limit, in date order. The given map is not changed. */
     public List<LocalDate> findOverloadedDays(Map<LocalDate, Double> workload, double limit) {
         List<LocalDate> overloaded = new ArrayList<>();
         for (Map.Entry<LocalDate, Double> entry : workload.entrySet()) {
             Double hours = entry.getValue();
-            if (hours != null && hours > limit + TOLERANCE) {
+            if (hours != null && isOverloaded(hours, limit)) {
                 overloaded.add(entry.getKey());
             }
         }

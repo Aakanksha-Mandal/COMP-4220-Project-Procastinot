@@ -19,6 +19,8 @@ import procrastinot.storage.PlannerRepository;
 public class PlannerService {
     private final PlannerRepository repository;
     private final Clock clock;
+    private final ConflictDetector conflictDetector = new ConflictDetector();
+    private double dailyLimit = ConflictDetector.DEFAULT_DAILY_LIMIT;
 
     public PlannerService(PlannerRepository repository) {
         this(repository, Clock.systemDefaultZone());
@@ -221,16 +223,23 @@ public class PlannerService {
 
     /** The overloaded days from today for the given number of days, in date order. Added in S14. */
     public List<LocalDate> findOverloadedDays(int days) {
-        throw new UnsupportedOperationException("Added in S14");
+        return conflictDetector.findOverloadedDays(workloadByDay(days), dailyLimit);
     }
 
     /** The hours a day can hold before it counts as overloaded. Starts at 8. Added in S14. */
     public double getDailyLimit() {
-        throw new UnsupportedOperationException("Added in S14");
+        return dailyLimit;
     }
 
-    /** Changes the daily limit. It must be above 0 and at most 24. Added in S14. */
+    /**
+     * Changes the daily limit. It must be above 0 and at most 24, otherwise a ValidationException is
+     * thrown and the limit stays as it was. The limit is kept while the app is open. Added in S14.
+     */
     public void setDailyLimit(double hours) {
-        throw new UnsupportedOperationException("Added in S14");
+        if (Double.isNaN(hours) || hours <= 0 || hours > ConflictDetector.MAX_DAILY_LIMIT) {
+            throw new ValidationException("The daily limit must be above 0 and at most "
+                    + (int) ConflictDetector.MAX_DAILY_LIMIT + " hours.");
+        }
+        this.dailyLimit = hours;
     }
 }

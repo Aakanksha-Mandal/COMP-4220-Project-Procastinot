@@ -10,6 +10,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
 import procrastinot.logic.PlannerService;
 import procrastinot.logic.ValidationException;
 import procrastinot.model.Assignment;
@@ -20,12 +21,14 @@ public class MainFrame extends JFrame {
     private final AssignmentTablePanel tablePanel = new AssignmentTablePanel();
     private final FilterBar filterBar;
     private final CoursePanel coursePanel;
+    private final DayViewPanel dayView;
     private final JLabel statusBar = new JLabel(" ");
 
     public MainFrame(PlannerService service) {
         super("Procrastinot");
         this.service = service;
         this.presenter = new PlannerPresenter(service);
+        this.dayView = new DayViewPanel(service);
         this.coursePanel = new CoursePanel(presenter, this::refresh, this::refreshTable);
         this.filterBar = new FilterBar(presenter, this::refreshTable);
 
@@ -38,7 +41,12 @@ public class MainFrame extends JFrame {
         split.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
         statusBar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
-        getContentPane().add(split, BorderLayout.CENTER);
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Assignments", split);
+        tabs.addTab("Day view", dayView);
+        tabs.addChangeListener(e -> dayView.refresh());
+
+        getContentPane().add(tabs, BorderLayout.CENTER);
         getContentPane().add(statusBar, BorderLayout.SOUTH);
         refresh();
     }
@@ -73,11 +81,12 @@ public class MainFrame extends JFrame {
         refreshTable();
     }
 
-    /** Reloads only the table and the status line (used when the course selection changes). */
+    /** Reloads only the table, the status line and the day view (used when the course selection changes). */
     public void refreshTable() {
         List<Assignment> rows = presenter.getRows();
         tablePanel.setData(rows, presenter.emptyMessage(rows), presenter::isOverdue);
         statusBar.setText(presenter.statusText(rows));
+        dayView.refresh();
     }
 
     private void openAssignmentDialog(Assignment existing) {

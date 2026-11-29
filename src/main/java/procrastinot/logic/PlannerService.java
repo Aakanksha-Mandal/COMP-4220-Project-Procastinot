@@ -3,6 +3,7 @@ package procrastinot.logic;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -219,6 +220,27 @@ public class PlannerService {
      */
     public Map<LocalDate, Double> workloadByDay(int days) {
         return new WorkloadCalculator().hoursByDay(getAssignments(null), LocalDate.now(clock), days);
+    }
+
+    /** Today's date by the service's clock. The day view starts from it. Added in S15. */
+    public LocalDate today() {
+        return LocalDate.now(clock);
+    }
+
+    /**
+     * The incomplete assignments due on one day, for every course: High priority first, then by title
+     * (ignoring case). The stored data is not changed. Added in S15.
+     */
+    public List<Assignment> getDueOn(LocalDate day) {
+        List<Assignment> result = new ArrayList<>();
+        for (Assignment assignment : repository.loadAssignments()) {
+            if (!assignment.isCompleted() && day != null && day.equals(assignment.getDueDate())) {
+                result.add(assignment);
+            }
+        }
+        result.sort(Comparator.comparing(Assignment::getPriority)
+                .thenComparing(Assignment::getTitle, String.CASE_INSENSITIVE_ORDER));
+        return result;
     }
 
     /** The overloaded days from today for the given number of days, in date order. Added in S14. */

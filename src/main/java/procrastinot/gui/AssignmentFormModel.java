@@ -4,6 +4,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Predicate;
+import procrastinot.logic.OverloadWarning;
 import procrastinot.logic.PlannerService;
 import procrastinot.logic.ValidationException;
 import procrastinot.model.Assignment;
@@ -23,6 +26,7 @@ public class AssignmentFormModel {
 
     private final PlannerService service;
     private final Assignment existing; // null when adding
+    private boolean stored;
 
     public AssignmentFormModel(PlannerService service, Assignment existing) {
         this.service = service;
@@ -67,11 +71,29 @@ public class AssignmentFormModel {
     }
 
     /**
-     * Tries to save. Returns an empty map when it worked, otherwise one message per field.
-     * Nothing is stored when there is a message. A null priority means "none chosen" (see {@link #initialPriority()}).
+     * Tries to save, without asking about an overloaded day. Returns an empty map when it worked, otherwise
+     * one message per field. Nothing is stored when there is a message. A null priority means "none chosen"
+     * (see {@link #initialPriority()}).
      */
     public Map<Field, String> save(String title, String courseCode, String dueDateText, String hoursText,
                                    Priority priority) {
+        return save(title, courseCode, dueDateText, hoursText, priority, null);
+    }
+
+    /** True when the last call to save stored the assignment. It is false after a message or a "No" answer. */
+    public boolean wasStored() {
+        return stored;
+    }
+
+    /**
+     * Like the save above, but when saving would put the due day above the daily limit (S16), it first asks
+     * confirmOverload with the warning. The question is asked only after every field is valid. When the answer
+     * is false, nothing is stored and the map is empty, so the caller checks {@link #wasStored()}. A null
+     * confirmOverload saves without asking.
+     */
+    public Map<Field, String> save(String title, String courseCode, String dueDateText, String hoursText,
+                                   Priority priority, Predicate<OverloadWarning> confirmOverload) {
+        stored = false;
         Map<Field, String> messages = new EnumMap<>(Field.class);
 
         LocalDate dueDate = null;
@@ -101,11 +123,19 @@ public class AssignmentFormModel {
         // A blank date goes on as null so the validator gives its own "required" message.
         Priority chosen = priority == null ? initialPriority() : priority;
         try {
+            if (confirmOverload != null) {
+                Optional<OverloadWarning> warning = service.checkOverload(
+                        existing == null ? null : existing.getId(), courseCode, title, dueDate, hours);
+                if (warning.isPresent() && !confirmOverload.test(warning.get())) {
+                    return messages; // the student answered No: nothing is stored
+                }
+            }
             if (existing == null) {
                 service.addAssignment(courseCode, title, dueDate, hours, chosen);
             } else {
                 service.updateAssignment(existing.getId(), courseCode, title, dueDate, hours, chosen);
             }
+            stored = true;
         } catch (ValidationException e) {
             messages.put(fieldFor(e.getMessage()), e.getMessage());
         }

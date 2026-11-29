@@ -3,9 +3,11 @@ package procrastinot.logic;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import procrastinot.model.Assignment;
 import procrastinot.model.Course;
@@ -19,6 +21,8 @@ import procrastinot.storage.PlannerRepository;
 public class PlannerService {
     private final PlannerRepository repository;
     private final Clock clock;
+    private final ConflictDetector conflictDetector = new ConflictDetector();
+    private double dailyLimit = ConflictDetector.DEFAULT_DAILY_LIMIT;
 
     public PlannerService(PlannerRepository repository) {
         this(repository, Clock.systemDefaultZone());
@@ -207,5 +211,102 @@ public class PlannerService {
     /** Assignments due this week, plus overdue ones, for one course or all when courseCode is null. Added in S11. */
     public List<Assignment> getDueThisWeek(String courseCode) {
         return new WeekFilter(clock).dueThisWeek(getAssignments(courseCode));
+    }
+
+    // Sprint 4 (F3). Skeleton only: each method is filled in by the story named next to it.
+
+    /**
+     * Hours due on each day for every course, from today for the given number of days. Every day is
+     * in the map, 0 when nothing is due. Added in S13.
+     */
+    public Map<LocalDate, Double> workloadByDay(int days) {
+        return new WorkloadCalculator().hoursByDay(getAssignments(null), LocalDate.now(clock), days);
+    }
+
+    /** Today's date by the service's clock. The day view starts from it. Added in S15. */
+    public LocalDate today() {
+        return LocalDate.now(clock);
+    }
+
+    /**
+     * The incomplete assignments due on one day, for every course: High priority first, then by title
+     * (ignoring case). The stored data is not changed. Added in S15.
+     */
+    public List<Assignment> getDueOn(LocalDate day) {
+        List<Assignment> result = new ArrayList<>();
+        for (Assignment assignment : repository.loadAssignments()) {
+            if (!assignment.isCompleted() && day != null && day.equals(assignment.getDueDate())) {
+                result.add(assignment);
+            }
+        }
+        result.sort(Comparator.comparing(Assignment::getPriority)
+                .thenComparing(Assignment::getTitle, String.CASE_INSENSITIVE_ORDER));
+        return result;
+    }
+
+    /**
+     * Checks, before anything is saved, whether saving this assignment would put its due day above the
+     * daily limit. Pass the id of the assignment being edited, or null for a new one, so the old version
+     * of an edited assignment is not counted twice. The fields are checked first, with the same rules and
+     * messages as a save, and nothing is stored. Added in S16.
+     *
+     * <p>A warning is given only when the day ends above the limit and the save adds hours to it, so
+     * changing only the title of an assignment on an already full day does not ask again. There is no warning
+     * for a day that has already passed, or for an assignment that is completed, because neither adds work.
+     */
+    public Optional<OverloadWarning> checkOverload(String editingId, String courseCode, String title,
+                                                   LocalDate dueDate, double hours) {
+        requireExistingCourse(courseCode);
+        AssignmentValidator.validateTitle(title);
+        AssignmentValidator.validateDueDate(dueDate);
+        AssignmentValidator.validateHours(hours);
+
+        List<Assignment> assignments = repository.loadAssignments();
+        if (editingId != null && assignments.get(indexOfAssignment(assignments, editingId)).isCompleted()) {
+            return Optional.empty();
+        }
+        if (dueDate.isBefore(today())) {
+            return Optional.empty();
+        }
+
+        double before = 0;
+        double fromOthers = 0;
+        for (Assignment other : assignments) {
+            if (other.isCompleted() || !dueDate.equals(other.getDueDate())) {
+                continue;
+            }
+            before += other.getEstimatedHours();
+            if (!other.getId().equals(editingId)) {
+                fromOthers += other.getEstimatedHours();
+            }
+        }
+        double after = fromOthers + hours;
+        boolean addsHours = after > before + 1e-9;
+        if (addsHours && conflictDetector.isOverloaded(after, dailyLimit)) {
+            return Optional.of(new OverloadWarning(dueDate, after, dailyLimit));
+        }
+        return Optional.empty();
+    }
+
+    /** The overloaded days from today for the given number of days, in date order. Added in S14. */
+    public List<LocalDate> findOverloadedDays(int days) {
+        return conflictDetector.findOverloadedDays(workloadByDay(days), dailyLimit);
+    }
+
+    /** The hours a day can hold before it counts as overloaded. Starts at 8. Added in S14. */
+    public double getDailyLimit() {
+        return dailyLimit;
+    }
+
+    /**
+     * Changes the daily limit. It must be above 0 and at most 24, otherwise a ValidationException is
+     * thrown and the limit stays as it was. The limit is kept while the app is open. Added in S14.
+     */
+    public void setDailyLimit(double hours) {
+        if (Double.isNaN(hours) || hours <= 0 || hours > ConflictDetector.MAX_DAILY_LIMIT) {
+            throw new ValidationException("The daily limit must be above 0 and at most "
+                    + (int) ConflictDetector.MAX_DAILY_LIMIT + " hours.");
+        }
+        this.dailyLimit = hours;
     }
 }

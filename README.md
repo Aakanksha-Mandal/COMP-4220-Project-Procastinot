@@ -48,7 +48,7 @@ Rules the app follows:
 
 | Item | Rule |
 |---|---|
-| Course | Name of 1 to 60 characters. Code of 2 to 10 letters or digits, unique, stored in upper case |
+| Course | Name of 1 to 60 characters. Code of 2 to 10 letters or digits, unique, stored in upper case. In the Add and Edit course form you can type it with a dash or a space (COMP-4220 is saved as COMP4220) |
 | Assignment | Title of 1 to 100 characters. A due date (past dates are allowed). Estimated hours above 0 and at most 100 |
 | Deleting a course | Also deletes that course's assignments |
 | Failed edit | Leaves the saved item as it was |
@@ -56,15 +56,19 @@ Rules the app follows:
 
 What works today:
 
-- Add, edit and delete courses and assignments, and mark an assignment completed.
+- Add, edit and delete courses and assignments, and mark an assignment as done: click its circle in the Done column, press Space on the selected row, or right click and choose "Mark as done" (the same menu item marks it as not done again).
 - Everything is saved to a file and is still there the next time the app opens.
 - Give each assignment a priority (High, Medium or Low). New assignments start at Medium.
 - Sort the table by due date, by priority or by course name.
 - Overdue work is highlighted. An assignment is overdue when it is not completed and its due date has passed. Due today is not overdue.
-- A "Due this week" tick box shows only incomplete work due from today through the next 6 days, plus anything overdue.
+- A "Due this week" switch shows only incomplete work due from today through the next 6 days, plus anything overdue.
 - A **Day view** tab lists the next 14 days starting with today, with the hours due on each one, and marks a day that goes over the daily limit.
 - The daily limit starts at 8 hours and you can change it. A day counts as overloaded only when it goes above the limit, so a day sitting exactly on 8 hours is fine.
 - Saving an assignment that would push a day over the limit asks you to confirm first. The question only appears when the save actually adds hours to that day.
+- A desktop-style window: a header with a tab switch, summary cards (Overdue, Due this week, Overloaded days), cards with soft shadows, coloured priority tags, a colour dot per course, and the bundled Inter font so it looks the same on every computer.
+- Add and edit forms with a labelled field for each value, the error message under the field, Today / Tomorrow / +1 week buttons for the date, and a High / Medium / Low picker. Delete and warning questions use matching Yes / No windows (No is the default, Escape means No).
+- The Day view has a 14-day chart with the daily limit line (click a bar to pick that day), and a - / + stepper for the limit.
+- Keyboard and mouse shortcuts: double click or Enter edits, Delete removes (after a question), right click opens an Edit and Delete menu, and the menu bar has Cmd/Ctrl+N (add), Cmd/Ctrl+E (edit) and Cmd/Ctrl+1 and 2 (switch tab). On a Mac the menu is in the screen menu bar and the app shows its icon in the Dock.
 
 All three features are now in the app.
 
@@ -103,9 +107,9 @@ mvn -q compile exec:java -Dexec.mainClass=procrastinot.gui.App
 
 Maven puts the Gson library on the classpath for you. Running `java -cp target/classes procrastinot.gui.App` on its own does not work, because Gson is missing from that classpath.
 
-The window opens with a **Courses** panel on the left and an **assignment table** on the right. Above the table are the sort control and the **Due this week** tick box. Add or edit an assignment to choose its priority.
+The window opens with a **Courses** panel on the left and an **assignment table** on the right. Above the table are three summary cards, the **Sort by** drop-down and the **Due this week** switch. Add or edit an assignment to choose its priority.
 
-Beside the assignment table is a **Day view** tab. It shows the next 14 days from today, the hours due on each day, and which of those days are overloaded, and it is where you change the daily limit. If you save an assignment that takes a day above the limit, the app asks you to confirm before it saves.
+The **Day view** tab (next to **Assignments** in the header) shows the next 14 days from today, a chart of the hours due, which days are overloaded, and a - / + stepper to change the daily limit. The window cannot be made smaller than 1160 by 760 pixels, so all 14 days stay visible. If you save an assignment that takes a day above the limit, the app asks you to confirm before it saves.
 
 ## 6. How to run the tests
 
@@ -126,7 +130,8 @@ Tests use **JUnit 4**. The business rules live in plain classes that do not open
 | Overloaded days | Above the limit, exactly at the limit, rounding, and finding every overloaded day in date order |
 | The save warning | When a warning is raised and when it is not, editing an existing assignment, and both answers to the question |
 | Day view | The day rows, the day table model, and the presenter that fills the Day view tab |
-| GUI logic | Table rows, the filter bar and the presenter that connects the window to the service |
+| GUI logic | Table rows, the filter bar and the presenter that connects the window to the service, including the summary card numbers |
+| Look and controls | The theme, the bundled font, and the drop-down, priority picker, stepper, chart and cards (drawn into an image, so no screen is needed) |
 | Integration | F1 to F3 end to end through the service and the real JSON file, including a restart |
 
 ## 7. Repository and branches
@@ -150,13 +155,17 @@ src/main/java/procrastinot/
              AssignmentSorter, OverdueChecker, WeekFilter,
              WorkloadCalculator, ConflictDetector, OverloadWarning
   storage/   PlannerRepository, JsonFileRepository (the JSON file)
-  gui/       Swing window, panels, filter bar, dialog and the table model,
-             DayViewPanel, DayViewPresenter, DayTableModel, DayRow
+  gui/       Swing window, panels, filter bar, dialogs and the table model,
+             DayViewPanel, DayViewPresenter, DayTableModel, DayRow,
+             Theme and the drawn controls (Card, DropdownField, ToggleSwitch, Stepper,
+             PrioritySelector, StyledTextField, StyledButton, WorkloadChart, Icons, Dialogs)
+src/main/resources/fonts/
+             Inter font (Regular and Bold) and its license (SIL Open Font License 1.1)
 src/test/java/procrastinot/
              JUnit tests, plus an in memory repository used by the tests
 ```
 
-The window only talks to `PlannerService`. Logic never reads today's date by itself. `PlannerService` is given a clock, and that clock decides what "today" means for overdue work, for "due this week" and for the range of days the Day view shows. `OverdueChecker` and `WeekFilter` are handed the same clock, so the tests can fix "today" to any date.
+The window only talks to `PlannerService`. The look (colours, fonts, controls) lives in the `gui` package only and holds no rules. Logic never reads today's date by itself. `PlannerService` is given a clock, and that clock decides what "today" means for overdue work, for "due this week" and for the range of days the Day view shows. `OverdueChecker` and `WeekFilter` are handed the same clock, so the tests can fix "today" to any date.
 
 ## 9. Team
 

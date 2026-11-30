@@ -58,7 +58,7 @@ public class DayViewPanel extends JPanel {
         dueTable.removeColumn(dueTable.getColumnModel().getColumn(2));
         CellRenderers.setWidths(dueTable, 160, 140, 95, 85);
         dueTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        heading.setFont(Theme.font(Font.BOLD, 1.1f));
+        heading.setFont(Theme.font(Font.BOLD, 0.92f));
         heading.setForeground(Theme.TEXT);
         summary.setFont(Theme.font(Font.BOLD, 1.2f));
         summary.setForeground(Theme.TEXT);

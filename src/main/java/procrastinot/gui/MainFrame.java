@@ -59,7 +59,7 @@ public class MainFrame extends JFrame {
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setIconImage(AppIcon.image(256));
-        setMinimumSize(new Dimension(980, 640));
+        setMinimumSize(new Dimension(1160, 760));
         setSize(1180, 760);
         setLocationRelativeTo(null);
 

@@ -2,7 +2,6 @@ package procrastinot.gui;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import procrastinot.logic.PlannerService;
 import procrastinot.storage.JsonFileRepository;
@@ -30,9 +29,10 @@ public class App {
             // The window reads the saved data when it is built, so a damaged file shows up here.
             new MainFrame(service).setVisible(true);
         } catch (StorageException e) {
-            JOptionPane.showMessageDialog(null, e.getMessage()
-                            + "\nThe file was not changed. Fix or remove it, then start the app again.",
-                    "Procrastinot", JOptionPane.ERROR_MESSAGE);
+            String text = String.valueOf(e.getMessage()).replace("&", "&amp;").replace("<", "&lt;")
+                    .replace(">", "&gt;");
+            Dialogs.error(null, "Could not read the data file",
+                    text + "<br><br>The file was not changed. Fix or remove it, then start the app again.");
             System.exit(1);
         }
     }

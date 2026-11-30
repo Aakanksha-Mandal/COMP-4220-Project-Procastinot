@@ -150,6 +150,30 @@ public class PlannerPresenter {
         return text.toString();
     }
 
+    /** The three numbers on the summary cards above the table. */
+    public record Summary(int overdue, int dueThisWeek, int overloadedDays) {
+    }
+
+    /**
+     * Counts across every course (not only the selected one): overdue assignments, assignments due in the
+     * next 7 days that are not overdue yet, and overloaded days in the next 14. All of it comes from PlannerService.
+     */
+    public Summary getSummary() {
+        int overdue = 0;
+        for (Assignment a : service.getAssignments(null)) {
+            if (service.isOverdue(a)) {
+                overdue++;
+            }
+        }
+        int dueSoon = 0;
+        for (Assignment a : service.getDueThisWeek(null)) {
+            if (!service.isOverdue(a)) { // the week list also holds the overdue ones
+                dueSoon++;
+            }
+        }
+        return new Summary(overdue, dueSoon, service.findOverloadedDays(DayViewPresenter.DAYS).size());
+    }
+
     // Actions. Each one passes straight to PlannerService. A ValidationException is left for the window to show.
 
     public Course addCourse(String name, String code) {
@@ -167,6 +191,11 @@ public class PlannerPresenter {
     public void deleteCourse(String code) {
         service.deleteCourse(code);
         reconcileSelection();
+    }
+
+    /** Marks an assignment as done or not done. The service keeps the change in the file. */
+    public void setCompleted(String id, boolean completed) {
+        service.markCompleted(id, completed);
     }
 
     public void deleteAssignment(String id) {

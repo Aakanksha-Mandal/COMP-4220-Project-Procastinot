@@ -19,10 +19,8 @@ import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
-import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.KeyStroke;
 import procrastinot.logic.PlannerService;
@@ -42,11 +40,11 @@ public class MainFrame extends JFrame {
     private final DayViewPanel dayView;
     private final JLabel statusBar = new JLabel(" ");
     private final JLabel limitLabel = new JLabel(" ");
-    private final StatCard overdueCard = new StatCard("Overdue");
-    private final StatCard weekCard = new StatCard("Due this week");
-    private final StatCard overloadCard = new StatCard("Overloaded days");
-    private final StyledButton editButton = StyledButton.secondary("Edit");
-    private final StyledButton deleteButton = StyledButton.danger("Delete");
+    private final StatCard overdueCard = new StatCard("Overdue", StatCard.Icon.ALERT);
+    private final StatCard weekCard = new StatCard("Due this week", StatCard.Icon.CLOCK);
+    private final StatCard overloadCard = new StatCard("Overloaded days", StatCard.Icon.CHART);
+    private final StyledButton editButton = StyledButton.secondary("Edit").withIcon(Icons.Kind.PENCIL);
+    private final StyledButton deleteButton = StyledButton.danger("Delete").withIcon(Icons.Kind.TRASH);
     private final CardLayout cards = new CardLayout();
     private final JPanel content = new JPanel(cards);
     private SegmentedControl nav;
@@ -156,12 +154,11 @@ public class MainFrame extends JFrame {
         right.add(top, BorderLayout.NORTH);
         right.add(tablePanel, BorderLayout.CENTER);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, coursePanel, right);
-        split.setDividerLocation(300);
-        split.setDividerSize(14);
-        split.setBorder(null);
+        coursePanel.setPreferredSize(new java.awt.Dimension(290, 0));
+        JPanel split = new JPanel(new BorderLayout(20, 0));
         split.setOpaque(false);
-        split.setContinuousLayout(true);
+        split.add(coursePanel, BorderLayout.WEST);
+        split.add(right, BorderLayout.CENTER);
 
         JPanel page = new JPanel(new BorderLayout());
         page.setOpaque(false);
@@ -206,10 +203,8 @@ public class MainFrame extends JFrame {
 
         JMenu help = new JMenu("Help");
         JMenuItem about = new JMenuItem("About Procrastinot");
-        about.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "<html><b>Procrastinot</b><br>A study planner that shows you a crunch week before it hits.<br><br>"
-                        + "COMP-4220 project</html>", "About Procrastinot", JOptionPane.INFORMATION_MESSAGE,
-                AppIcon.icon(56)));
+        about.addActionListener(e -> Dialogs.about(this, "About Procrastinot",
+                "A study planner that shows you a crunch week before it hits.<br><br>COMP-4220 project"));
         help.add(about);
 
         JMenuBar bar = new JMenuBar();
@@ -330,8 +325,7 @@ public class MainFrame extends JFrame {
 
     private void openAssignmentDialog(Assignment existing) {
         if (service.getCourses().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Add a course first (Add course on the left).", "Procrastinot",
-                    JOptionPane.INFORMATION_MESSAGE);
+            Dialogs.info(this, "Add a course first", "Add a course first (Add course on the left).");
             return;
         }
         AssignmentDialog dialog = new AssignmentDialog(this, service, existing, presenter.getSelectedCode());
@@ -344,7 +338,7 @@ public class MainFrame extends JFrame {
     private void editSelected() {
         Assignment a = tablePanel.getSelectedAssignment();
         if (a == null) {
-            JOptionPane.showMessageDialog(this, "Select an assignment first.");
+            Dialogs.info(this, "Select an assignment", "Select an assignment first.");
             return;
         }
         openAssignmentDialog(a);
@@ -353,18 +347,21 @@ public class MainFrame extends JFrame {
     private void deleteSelected() {
         Assignment a = tablePanel.getSelectedAssignment();
         if (a == null) {
-            JOptionPane.showMessageDialog(this, "Select an assignment first.");
+            Dialogs.info(this, "Select an assignment", "Select an assignment first.");
             return;
         }
-        int choice = JOptionPane.showConfirmDialog(this, "Delete \"" + a.getTitle() + "\"?", "Delete",
-                JOptionPane.YES_NO_OPTION);
-        if (choice == JOptionPane.YES_OPTION) {
+        if (Dialogs.confirm(this, "Delete assignment", "Delete \"" + escape(a.getTitle()) + "\"?",
+                Dialogs.Tone.DANGER)) {
             try {
                 presenter.deleteAssignment(a.getId());
                 refreshTable();
             } catch (ValidationException e) {
-                JOptionPane.showMessageDialog(this, e.getMessage(), "Delete", JOptionPane.ERROR_MESSAGE);
+                Dialogs.error(this, "Delete", escape(e.getMessage()));
             }
         }
+    }
+
+    private static String escape(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }

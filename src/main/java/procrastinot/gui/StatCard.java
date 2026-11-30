@@ -18,11 +18,20 @@ public class StatCard extends JPanel {
     private final JLabel value = new JLabel("0");
     private final JLabel caption = new JLabel(" ");
     private Color accent = Theme.ACCENT;
+    private Icon icon = Icon.NONE;
+
+    /** The small picture in the circle at the right of the card. */
+    public enum Icon { NONE, ALERT, CLOCK, CHART }
+
+    public StatCard(String titleText, Icon icon) {
+        this(titleText);
+        this.icon = icon;
+    }
 
     public StatCard(String titleText) {
         setOpaque(false);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
+        setBorder(BorderFactory.createEmptyBorder(14, 18, 16, 64));
         title.setText(titleText.toUpperCase(java.util.Locale.ROOT));
         title.setFont(Theme.font(java.awt.Font.BOLD, 0.75f));
         title.setForeground(Theme.TEXT_MUTED);
@@ -56,13 +65,42 @@ public class StatCard extends JPanel {
     protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Gfx.smooth(g);
+            int h = getHeight() - 3;
+            g.setColor(Theme.SHADOW);
+            g.fillRoundRect(0, 2, getWidth() - 1, h, ARC, ARC);
             g.setColor(Theme.SURFACE);
-            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
-            g.setColor(Theme.BORDER);
-            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
-            g.setColor(accent);
-            g.fillRoundRect(0, 10, 4, getHeight() - 21, 4, 4);
+            g.fillRoundRect(0, 0, getWidth() - 1, h, ARC, ARC);
+            g.setColor(Theme.BORDER_SOFT);
+            g.drawRoundRect(0, 0, getWidth() - 1, h, ARC, ARC);
+            if (icon != Icon.NONE) {
+                int d = 38;
+                int x = getWidth() - d - 16;
+                int y = (h - d) / 2;
+                g.setColor(Gfx.alpha(accent, 28));
+                g.fillOval(x, y, d, d);
+                g.setColor(accent);
+                g.setStroke(new java.awt.BasicStroke(2f, java.awt.BasicStroke.CAP_ROUND,
+                        java.awt.BasicStroke.JOIN_ROUND));
+                int cx = x + d / 2;
+                int cy = y + d / 2;
+                switch (icon) {
+                    case ALERT:
+                        g.drawLine(cx, cy - 8, cx, cy + 2);
+                        g.fillOval(cx - 2, cy + 6, 4, 4);
+                        break;
+                    case CLOCK:
+                        g.drawOval(cx - 9, cy - 9, 18, 18);
+                        g.drawLine(cx, cy, cx, cy - 5);
+                        g.drawLine(cx, cy, cx + 4, cy + 2);
+                        break;
+                    default:
+                        g.drawLine(cx - 8, cy + 8, cx - 8, cy + 1);
+                        g.drawLine(cx, cy + 8, cx, cy - 7);
+                        g.drawLine(cx + 8, cy + 8, cx + 8, cy - 2);
+                        break;
+                }
+            }
         } finally {
             g.dispose();
         }

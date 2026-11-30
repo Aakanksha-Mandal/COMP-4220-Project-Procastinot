@@ -12,11 +12,9 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.ListCellRenderer;
-import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import procrastinot.logic.ValidationException;
 import procrastinot.model.Course;
@@ -56,9 +54,9 @@ public class CoursePanel extends JPanel {
         errorLabel.setForeground(Theme.DANGER);
 
         StyledButton add = StyledButton.primary("+  Add course");
-        StyledButton edit = StyledButton.secondary("Edit");
-        StyledButton delete = StyledButton.danger("Delete");
-        StyledButton showAll = StyledButton.secondary("Show all courses");
+        StyledButton edit = StyledButton.secondary("Edit").withIcon(Icons.Kind.PENCIL);
+        StyledButton delete = StyledButton.danger("Delete").withIcon(Icons.Kind.TRASH);
+        StyledButton showAll = StyledButton.secondary("Show all courses").withIcon(Icons.Kind.LIST);
         add.addActionListener(e -> addCourse());
         edit.addActionListener(e -> editSelected());
         delete.addActionListener(e -> deleteSelected());
@@ -85,11 +83,12 @@ public class CoursePanel extends JPanel {
         heading.setBorder(BorderFactory.createEmptyBorder(2, 4, 0, 0));
 
         JScrollPane scroll = new JScrollPane(list);
-        scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
-        scroll.getViewport().setBackground(Theme.SURFACE);
+        FlatScrollBarUI.install(scroll);
+        Card listCard = new Card();
+        listCard.add(scroll, BorderLayout.CENTER);
 
         add(heading, BorderLayout.NORTH);
-        add(scroll, BorderLayout.CENTER);
+        add(listCard, BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
         refresh();
     }
@@ -153,10 +152,9 @@ public class CoursePanel extends JPanel {
             errorLabel.setText("Select a course first");
             return;
         }
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Delete " + describe(selected) + "? All its assignments will be deleted too.",
-                "Delete course", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (choice == JOptionPane.YES_OPTION) {
+        if (Dialogs.confirm(this, "Delete course",
+                "Delete " + escape(describe(selected)) + "? All its assignments will be deleted too.",
+                Dialogs.Tone.DANGER)) {
             try {
                 presenter.deleteCourse(selected.getCode());
                 errorLabel.setText(" ");
@@ -169,32 +167,11 @@ public class CoursePanel extends JPanel {
 
     /** Asks for name and code. A validation message is shown in the form and the form stays open. */
     private boolean showCourseForm(String title, String name, String code, CourseAction action) {
-        JTextField nameField = new JTextField(name, 20);
-        JTextField codeField = new JTextField(code, 10);
-        JLabel formError = new JLabel(" ");
-        formError.setForeground(Theme.DANGER);
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Name"));
-        form.add(nameField);
-        form.add(new JLabel("Code"));
-        form.add(codeField);
-        JPanel holder = new JPanel(new BorderLayout(0, 6));
-        holder.add(form, BorderLayout.CENTER);
-        holder.add(formError, BorderLayout.SOUTH);
+        return CourseDialog.show(this, title, name, code, action::run);
+    }
 
-        while (true) {
-            int choice = JOptionPane.showConfirmDialog(this, holder, title,
-                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-            if (choice != JOptionPane.OK_OPTION) {
-                return false;
-            }
-            try {
-                action.run(nameField.getText(), codeField.getText());
-                return true;
-            } catch (ValidationException e) {
-                formError.setText(e.getMessage());
-            }
-        }
+    private static String escape(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static String describe(Course c) {
@@ -242,13 +219,13 @@ public class CoursePanel extends JPanel {
             Graphics2D g = (Graphics2D) graphics.create();
             try {
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(selected ? Theme.SELECTION : Theme.SURFACE);
+                g.setColor(Theme.SURFACE);
                 g.fillRect(0, 0, getWidth(), getHeight());
-                g.setColor(Theme.BORDER_SOFT);
-                g.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
                 if (selected) {
+                    g.setColor(Theme.ACCENT_SOFT);
+                    g.fillRoundRect(6, 3, getWidth() - 12, getHeight() - 6, 10, 10);
                     g.setColor(Theme.ACCENT);
-                    g.fillRect(0, 0, 4, getHeight() - 1);
+                    g.fillRoundRect(6, 10, 4, getHeight() - 20, 4, 4);
                 }
                 g.setColor(dot);
                 g.fillOval(14, getHeight() / 2 - 7, 14, 14);

@@ -19,8 +19,7 @@ public class EmptyState extends JPanel {
 
     public EmptyState() {
         super(new GridBagLayout());
-        setOpaque(true);
-        setBackground(Theme.SURFACE);
+        setOpaque(false);
         headline.setFont(Theme.font(java.awt.Font.BOLD, 1.15f));
         headline.setForeground(Theme.TEXT);
         hint.setFont(Theme.font(java.awt.Font.PLAIN, 0.95f));
@@ -60,7 +59,6 @@ public class EmptyState extends JPanel {
         add(headline, c);
         c.insets = new java.awt.Insets(0, 24, 0, 24);
         add(hint, c);
-        setBorder(BorderFactory.createLineBorder(Theme.BORDER));
     }
 
     /** The first sentence becomes the headline and the rest the hint. */

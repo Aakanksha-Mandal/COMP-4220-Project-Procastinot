@@ -18,6 +18,7 @@ public class AssignmentTablePanel extends JPanel {
     private final EmptyState emptyState = new EmptyState();
     private final CardLayout cards = new CardLayout();
     private final JPanel center = new JPanel(cards);
+    private final Card card = new Card();
 
     public AssignmentTablePanel() {
         super(new BorderLayout());
@@ -29,7 +30,8 @@ public class AssignmentTablePanel extends JPanel {
         center.setOpaque(false);
         center.add(CellRenderers.scroll(table), TABLE_CARD);
         center.add(emptyState, EMPTY_CARD);
-        add(center, BorderLayout.CENTER);
+        card.add(center, BorderLayout.CENTER);
+        add(card, BorderLayout.CENTER);
     }
 
     /** Shows the rows, or the empty-state message when there is one. No row is marked overdue. */

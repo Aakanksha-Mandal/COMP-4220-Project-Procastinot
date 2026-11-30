@@ -8,13 +8,9 @@ import java.time.LocalDate;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
-import javax.swing.SpinnerNumberModel;
 import procrastinot.logic.PlannerService;
 import procrastinot.logic.ValidationException;
 import procrastinot.model.Assignment;
@@ -37,7 +33,8 @@ public class DayViewPanel extends JPanel {
     private final EmptyState emptyState = new EmptyState();
     private final CardLayout detailCards = new CardLayout();
     private final JPanel detailCenter = new JPanel(detailCards);
-    private final JSpinner limitSpinner = new JSpinner(new SpinnerNumberModel(8.0, 0.5, 24.0, 0.5));
+    private final Stepper limitStepper = new Stepper(0.5, 24.0, 0.5, 8.0);
+    private final WorkloadChart chart = new WorkloadChart();
     private boolean updating;
 
     public DayViewPanel(PlannerService service) {
@@ -63,43 +60,66 @@ public class DayViewPanel extends JPanel {
         dueTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         heading.setFont(Theme.font(Font.BOLD, 1.1f));
         heading.setForeground(Theme.TEXT);
-        heading.setBorder(BorderFactory.createEmptyBorder(2, 0, 10, 0));
-        summary.setFont(Theme.font(Font.BOLD, 1.1f));
+        summary.setFont(Theme.font(Font.BOLD, 1.2f));
         summary.setForeground(Theme.TEXT);
 
         detailCenter.setOpaque(false);
         detailCenter.add(CellRenderers.scroll(dueTable), LIST_CARD);
         detailCenter.add(emptyState, EMPTY_CARD);
-        JPanel detail = new JPanel(new BorderLayout());
-        detail.setOpaque(false);
-        detail.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 0));
+        heading.setBorder(BorderFactory.createEmptyBorder(14, 18, 10, 18));
+        Card detail = new Card();
         detail.add(heading, BorderLayout.NORTH);
         detail.add(detailCenter, BorderLayout.CENTER);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, CellRenderers.scroll(dayTable), detail);
-        split.setResizeWeight(0.5);
-        split.setDividerLocation(640);
-        split.setDividerSize(6);
-        split.setBorder(null);
-        split.setOpaque(false);
-
-        limitSpinner.setEditor(new JSpinner.NumberEditor(limitSpinner, "0.0"));
-        limitSpinner.setToolTipText("A day with more hours than this is shown as overloaded");
-        limitSpinner.addChangeListener(e -> {
-            if (!updating) {
-                changeLimit(((Number) limitSpinner.getValue()).doubleValue());
+        chart.setOnPick(day -> {
+            List<DayRow> rows = presenter.getRows();
+            for (int i = 0; i < rows.size(); i++) {
+                if (rows.get(i).day().equals(day)) {
+                    dayTable.setRowSelectionInterval(i, i);
+                }
             }
         });
-        JLabel limitLabel = new JLabel("Daily limit (hours):");
+        JLabel chartTitle = new JLabel("Next 14 days");
+        chartTitle.setFont(Theme.font(Font.BOLD, 0.9f));
+        chartTitle.setForeground(Theme.TEXT_MUTED);
+        chartTitle.setBorder(BorderFactory.createEmptyBorder(14, 18, 0, 18));
+        Card chartCard = new Card();
+        chartCard.add(chartTitle, BorderLayout.NORTH);
+        JPanel chartHolder = new JPanel(new BorderLayout());
+        chartHolder.setOpaque(false);
+        chartHolder.setBorder(BorderFactory.createEmptyBorder(0, 12, 8, 12));
+        chartHolder.add(chart, BorderLayout.CENTER);
+        chartCard.add(chartHolder, BorderLayout.CENTER);
+
+        JPanel right = new JPanel(new BorderLayout(0, 16));
+        right.setOpaque(false);
+        right.add(chartCard, BorderLayout.NORTH);
+        right.add(detail, BorderLayout.CENTER);
+
+        Card daysCard = new Card();
+        daysCard.add(CellRenderers.scroll(dayTable), BorderLayout.CENTER);
+        daysCard.setPreferredSize(new java.awt.Dimension(650, 0));
+        JPanel split = new JPanel(new BorderLayout(20, 0));
+        split.setOpaque(false);
+        split.add(daysCard, BorderLayout.WEST);
+        split.add(right, BorderLayout.CENTER);
+
+        limitStepper.setToolTipText("A day with more hours than this is shown as overloaded");
+        limitStepper.addChangeListener(e -> {
+            if (!updating) {
+                changeLimit(limitStepper.getValue());
+            }
+        });
+        JLabel limitLabel = new JLabel("Daily limit");
         limitLabel.setForeground(Theme.TEXT_MUTED);
-        JPanel limitBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel limitBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         limitBox.setOpaque(false);
         limitBox.add(limitLabel);
-        limitBox.add(limitSpinner);
+        limitBox.add(limitStepper);
 
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
-        top.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
+        top.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
         top.add(summary, BorderLayout.CENTER);
         top.add(limitBox, BorderLayout.EAST);
 
@@ -114,8 +134,9 @@ public class DayViewPanel extends JPanel {
         try {
             List<DayRow> rows = presenter.getRows();
             dayModel.setRows(rows);
-            limitSpinner.setValue(presenter.getLimit());
+            limitStepper.setValue(presenter.getLimit());
             summary.setText(presenter.summaryText(rows));
+            chart.setRows(rows, presenter.getSelectedDay());
             LocalDate selected = presenter.getSelectedDay();
             for (int i = 0; i < rows.size(); i++) {
                 if (rows.get(i).day().equals(selected)) {
@@ -143,6 +164,7 @@ public class DayViewPanel extends JPanel {
     private void showDetail(List<DayRow> rows) {
         List<Assignment> due = presenter.getSelectedAssignments();
         heading.setText(presenter.detailHeading(rows));
+        chart.setRows(rows, presenter.getSelectedDay());
         dueModel.setData(due);
         String empty = presenter.detailEmptyMessage(due);
         if (empty == null) {
@@ -157,7 +179,7 @@ public class DayViewPanel extends JPanel {
         try {
             presenter.setLimit(hours);
         } catch (ValidationException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Daily limit", JOptionPane.ERROR_MESSAGE);
+            Dialogs.error(this, "Daily limit", e.getMessage());
         }
         refresh();
     }

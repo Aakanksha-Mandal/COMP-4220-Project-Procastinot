@@ -25,6 +25,8 @@ public final class Theme {
     public static final Color TEXT_MUTED = new Color(0x6B7280);
     public static final Color TEXT_FAINT = new Color(0x9CA3AF);
 
+    public static final Color FIELD_BORDER = new Color(0xCBD1DA);
+    public static final Color SHADOW = new Color(16, 24, 40, 20);
     public static final Color DANGER = new Color(0xC62828);
     public static final Color DANGER_SOFT = new Color(0xFDECEC);
     public static final Color WARNING = new Color(0xB45309);
@@ -98,6 +100,67 @@ public final class Theme {
         }
     }
 
+    /** Corner radius of cards and dialogs, in pixels. */
+    public static final int RADIUS = 14;
+
+    /** Fonts the app likes, best first. The first one this computer has is used; otherwise the default stays. */
+    private static final String[] PREFERRED_FONTS = {
+        "Inter", "SF Pro Text", "Helvetica Neue", "Segoe UI", "Roboto", "Noto Sans", "Ubuntu"
+    };
+
+    /** The first preferred font that is in the given set of installed font names, or null when none is. */
+    static String pickFontFamily(java.util.Collection<String> installed) {
+        for (String family : PREFERRED_FONTS) {
+            if (installed.contains(family)) {
+                return family;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Gives every default font the same family and keeps its style and size. All fonts are read first and then
+     * replaced, like Ui.scaleFonts, so nothing is changed twice.
+     */
+    static void applyFontFamily(String family) {
+        if (family == null) {
+            return;
+        }
+        java.util.Map<Object, javax.swing.plaf.FontUIResource> fonts = new java.util.LinkedHashMap<>();
+        for (Object key : java.util.Collections.list(UIManager.getDefaults().keys())) {
+            Object value = UIManager.get(key);
+            if (value instanceof javax.swing.plaf.FontUIResource) {
+                fonts.put(key, (javax.swing.plaf.FontUIResource) value);
+            }
+        }
+        for (java.util.Map.Entry<Object, javax.swing.plaf.FontUIResource> entry : fonts.entrySet()) {
+            javax.swing.plaf.FontUIResource old = entry.getValue();
+            javax.swing.plaf.FontUIResource next = new javax.swing.plaf.FontUIResource(
+                    new Font(family, old.getStyle(), old.getSize()));
+            UIManager.put(entry.getKey(), next);
+            UIManager.getLookAndFeelDefaults().put(entry.getKey(), next);
+        }
+    }
+
+    /** The Inter font files that ship inside the jar (SIL Open Font License, see resources/fonts). */
+    private static final String[] BUNDLED_FONTS = {"/fonts/Inter-Regular.otf", "/fonts/Inter-Bold.otf"};
+
+    /** Makes the bundled fonts available to Swing, so the app looks the same on every computer. Never fails. */
+    static void registerBundledFonts() {
+        try {
+            java.awt.GraphicsEnvironment env = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment();
+            for (String path : BUNDLED_FONTS) {
+                try (java.io.InputStream in = Theme.class.getResourceAsStream(path)) {
+                    if (in != null) {
+                        env.registerFont(Font.createFont(Font.TRUETYPE_FONT, in));
+                    }
+                }
+            }
+        } catch (Exception | LinkageError ignored) {
+            // the system fonts are used instead
+        }
+    }
+
     /** The default font at another weight or size (so the font scaling done at start-up still applies). */
     public static Font font(int style, float sizeFactor) {
         Font base = UIManager.getFont("Label.font");
@@ -112,6 +175,7 @@ public final class Theme {
      * it, no code change needed); otherwise the built-in Nimbus look is used with this theme's colours.
      */
     public static void install() {
+        registerBundledFonts();
         if (!installFlatLaf()) {
             installNimbus();
         }
@@ -119,6 +183,17 @@ public final class Theme {
         UIManager.put("Panel.background", BACKGROUND);
         UIManager.put("ToolTip.background", new Color(0x111827));
         UIManager.put("ToolTip.foreground", Color.WHITE);
+        UIManager.put("ToolTip.border", javax.swing.BorderFactory.createEmptyBorder(5, 9, 5, 9));
+        UIManager.put("PopupMenu.background", SURFACE);
+        UIManager.put("PopupMenu.border", javax.swing.BorderFactory.createLineBorder(BORDER));
+        UIManager.put("MenuItem.background", SURFACE);
+        UIManager.put("MenuBar.background", SURFACE);
+        try {
+            applyFontFamily(pickFontFamily(new java.util.HashSet<>(java.util.Arrays.asList(
+                    java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()))));
+        } catch (RuntimeException ignored) {
+            // the default font is fine
+        }
     }
 
     private static boolean installFlatLaf() {

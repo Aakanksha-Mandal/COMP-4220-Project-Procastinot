@@ -24,6 +24,15 @@ public class StyledButton extends JButton {
 
     private final Kind kind;
     private boolean hover;
+    private Icons.Kind icon;
+
+    /** Draws a small icon before the text. The text itself is not changed. */
+    public StyledButton withIcon(Icons.Kind kind) {
+        this.icon = kind;
+        revalidate();
+        repaint();
+        return this;
+    }
 
     public StyledButton(String text, Kind kind) {
         super(text);
@@ -69,7 +78,8 @@ public class StyledButton extends JButton {
     @Override
     public Dimension getPreferredSize() {
         FontMetrics fm = getFontMetrics(getFont());
-        return new Dimension(fm.stringWidth(getText()) + 2 * PAD_X, fm.getHeight() + 2 * PAD_Y);
+        int iconSpace = icon == null ? 0 : fm.getHeight() - 2 + 8;
+        return new Dimension(fm.stringWidth(getText()) + iconSpace + 2 * PAD_X, fm.getHeight() + 2 * PAD_Y);
     }
 
     @Override
@@ -122,8 +132,14 @@ public class StyledButton extends JButton {
             g.setFont(getFont());
             g.setColor(text);
             FontMetrics fm = g.getFontMetrics();
-            int x = (w - fm.stringWidth(getText())) / 2;
+            int iconSize = fm.getHeight() - 2;
+            int iconSpace = icon == null ? 0 : iconSize + 8;
+            int x = (w - fm.stringWidth(getText()) - iconSpace) / 2;
             int y = (h - fm.getHeight()) / 2 + fm.getAscent();
+            if (icon != null) {
+                Icons.paint(g, icon, x, (h - iconSize) / 2, iconSize, text);
+                x += iconSpace;
+            }
             g.drawString(getText(), x, y);
         } finally {
             g.dispose();

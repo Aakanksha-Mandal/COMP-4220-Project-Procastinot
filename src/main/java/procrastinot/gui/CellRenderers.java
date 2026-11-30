@@ -42,16 +42,37 @@ final class CellRenderers {
         table.setForeground(Theme.TEXT);
         table.setSelectionBackground(Theme.SELECTION);
         table.setSelectionForeground(Theme.TEXT);
+        java.awt.event.MouseAdapter hover = new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                setHover(table, table.rowAtPoint(e.getPoint()));
+            }
+
+            @Override
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                setHover(table, -1);
+            }
+        };
+        table.addMouseMotionListener(hover);
+        table.addMouseListener(hover);
         JTableHeader header = table.getTableHeader();
         header.setReorderingAllowed(false);
         header.setDefaultRenderer(new HeaderRenderer(rightAlignedColumns));
         header.setPreferredSize(new Dimension(0, table.getFontMetrics(table.getFont()).getHeight() + 18));
     }
 
+    /** Remembers which row the mouse is over so the renderers can tint it. */
+    static void setHover(JTable table, int row) {
+        Object old = table.getClientProperty("hoverRow");
+        if (old == null ? row >= 0 : !old.equals(row)) {
+            table.putClientProperty("hoverRow", row);
+            table.repaint();
+        }
+    }
+
     static JScrollPane scroll(JTable table) {
         JScrollPane pane = new JScrollPane(table);
-        pane.setBorder(BorderFactory.createLineBorder(Theme.BORDER));
-        pane.getViewport().setBackground(Theme.SURFACE);
+        FlatScrollBarUI.install(pane);
         return pane;
     }
 
@@ -103,7 +124,7 @@ final class CellRenderers {
         table.getColumnModel().getColumn(1).setCellRenderer(new TitleRenderer(state));
         table.getColumnModel().getColumn(2).setCellRenderer(new LoadRenderer(state, model));
         table.getColumnModel().getColumn(3).setCellRenderer(new StatusRenderer(state));
-        setWidths(table, 180, 60, 210, 220);
+        setWidths(table, 180, 60, 160, 240);
     }
 
     /** What a renderer needs to know about the row it draws. */
@@ -145,6 +166,7 @@ final class CellRenderers {
         boolean completed;
         int row;
         int column;
+        boolean hovered;
 
         Base(RowState state) {
             this.state = state;
@@ -159,6 +181,8 @@ final class CellRenderers {
             this.selected = isSelected;
             this.row = row;
             this.column = column;
+            Object hover = table.getClientProperty("hoverRow");
+            this.hovered = hover instanceof Integer && (Integer) hover == row;
             this.overdue = state.isOverdue(row);
             this.completed = state.isCompleted(row);
             setForeground(completed ? Theme.TEXT_FAINT : Theme.TEXT);
@@ -177,7 +201,7 @@ final class CellRenderers {
             if (overdue) {
                 return Theme.DANGER_SOFT;
             }
-            return row % 2 == 0 ? Theme.SURFACE : Theme.STRIPE;
+            return hovered ? Theme.STRIPE : Theme.SURFACE;
         }
 
         @Override
@@ -189,8 +213,8 @@ final class CellRenderers {
                 g.fillRect(0, 0, getWidth(), getHeight());
                 g.setColor(Theme.BORDER_SOFT);
                 g.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
-                if (overdue && column == 0) {
-                    g.setColor(Theme.DANGER);
+                if ((overdue || selected) && column == 0) {
+                    g.setColor(overdue ? Theme.DANGER : Theme.ACCENT);
                     g.fillRect(0, 0, 4, getHeight() - 1);
                 }
                 paintContent(g);

@@ -20,7 +20,8 @@ public class FilterBar extends JPanel {
     private final JCheckBox weekBox = new JCheckBox("Due this week");
 
     public FilterBar(PlannerPresenter presenter, Runnable onChange) {
-        super(new FlowLayout(FlowLayout.LEFT));
+        super(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        setOpaque(false);
         sortBox.setRenderer(new SortRenderer());
         sortBox.setSelectedItem(presenter.getSortOption());
         weekBox.setSelected(presenter.isDueThisWeekOnly());
@@ -35,7 +36,10 @@ public class FilterBar extends JPanel {
             onChange.run();
         });
 
-        add(new JLabel("Sort by:"));
+        JLabel sortLabel = new JLabel("Sort by");
+        sortLabel.setForeground(Theme.TEXT_MUTED);
+        weekBox.setOpaque(false);
+        add(sortLabel);
         add(sortBox);
         add(weekBox);
     }

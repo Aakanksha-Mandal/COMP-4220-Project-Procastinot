@@ -278,4 +278,17 @@ public class PolishedComponentsTest {
         assertEquals("", CourseDialog.cleanCode("--"));
         assertNull(CourseDialog.cleanCode(null));
     }
+
+    @Test
+    public void anAssignmentCanBeMarkedDoneAndNotDoneFromTheWindowLogic() {
+        procrastinot.logic.PlannerService service =
+                new procrastinot.logic.PlannerService(new procrastinot.storage.InMemoryRepository());
+        service.addCourse("Software Engineering", "COMP4220");
+        procrastinot.model.Assignment a = service.addAssignment("COMP4220", "Report", LocalDate.now().plusDays(3), 2);
+        PlannerPresenter presenter = new PlannerPresenter(service);
+        presenter.setCompleted(a.getId(), true);
+        assertTrue(service.getAssignments("COMP4220").get(0).isCompleted());
+        presenter.setCompleted(a.getId(), false);
+        assertFalse(service.getAssignments("COMP4220").get(0).isCompleted());
+    }
 }

@@ -232,7 +232,12 @@ public class MainFrame extends JFrame {
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && table.rowAtPoint(e.getPoint()) >= 0) {
+                int clickedRow = table.rowAtPoint(e.getPoint());
+                if (e.getClickCount() == 1 && clickedRow >= 0 && !e.isPopupTrigger()
+                        && table.getColumnName(table.columnAtPoint(e.getPoint())).equals("Done")) {
+                    table.setRowSelectionInterval(clickedRow, clickedRow);
+                    toggleDone(); // a click on the Done circle ticks or unticks the assignment
+                } else if (e.getClickCount() == 2 && clickedRow >= 0) {
                     editSelected();
                 }
             }
@@ -256,13 +261,19 @@ public class MainFrame extends JFrame {
                     edit.addActionListener(a -> editSelected());
                     JMenuItem delete = new JMenuItem("Delete");
                     delete.addActionListener(a -> deleteSelected());
+                    Assignment shown = tablePanel.getSelectedAssignment();
+                    JMenuItem done = new JMenuItem(shown != null && shown.isCompleted() ? "Mark as not done"
+                            : "Mark as done");
+                    done.addActionListener(a -> toggleDone());
                     menu.add(edit);
+                    menu.add(done);
                     menu.add(delete);
                     menu.show(table, e.getX(), e.getY());
                 }
             }
         });
         bindKey(table, "ENTER", "edit-assignment", this::editSelected);
+        bindKey(table, "SPACE", "toggle-done", this::toggleDone);
         bindKey(table, "DELETE", "delete-assignment", this::deleteSelected);
         bindKey(table, "BACK_SPACE", "delete-assignment-bs", this::deleteSelected);
         table.getSelectionModel().addListSelectionListener(e -> updateActions());
@@ -342,6 +353,20 @@ public class MainFrame extends JFrame {
             return;
         }
         openAssignmentDialog(a);
+    }
+
+    /** Marks the selected assignment as done, or as not done when it already is. */
+    private void toggleDone() {
+        Assignment a = tablePanel.getSelectedAssignment();
+        if (a == null) {
+            return;
+        }
+        try {
+            presenter.setCompleted(a.getId(), !a.isCompleted());
+        } catch (ValidationException e) {
+            Dialogs.error(this, "Mark as done", escape(e.getMessage()));
+        }
+        refreshTable();
     }
 
     private void deleteSelected() {

@@ -56,7 +56,7 @@ Rules the app follows:
 
 What works today:
 
-- Add, edit and delete courses and assignments, and mark an assignment completed.
+- Add, edit and delete courses and assignments, and mark an assignment as done: click its circle in the Done column, press Space on the selected row, or right click and choose "Mark as done" (the same menu item marks it as not done again).
 - Everything is saved to a file and is still there the next time the app opens.
 - Give each assignment a priority (High, Medium or Low). New assignments start at Medium.
 - Sort the table by due date, by priority or by course name.

@@ -193,6 +193,11 @@ public class PlannerPresenter {
         reconcileSelection();
     }
 
+    /** Marks an assignment as done or not done. The service keeps the change in the file. */
+    public void setCompleted(String id, boolean completed) {
+        service.markCompleted(id, completed);
+    }
+
     public void deleteAssignment(String id) {
         service.deleteAssignment(id);
     }

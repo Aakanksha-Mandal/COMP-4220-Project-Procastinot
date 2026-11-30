@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import procrastinot.model.Assignment;
 import procrastinot.model.Course;
@@ -241,6 +242,50 @@ public class PlannerService {
         result.sort(Comparator.comparing(Assignment::getPriority)
                 .thenComparing(Assignment::getTitle, String.CASE_INSENSITIVE_ORDER));
         return result;
+    }
+
+    /**
+     * Checks, before anything is saved, whether saving this assignment would put its due day above the
+     * daily limit. Pass the id of the assignment being edited, or null for a new one, so the old version
+     * of an edited assignment is not counted twice. The fields are checked first, with the same rules and
+     * messages as a save, and nothing is stored. Added in S16.
+     *
+     * <p>A warning is given only when the day ends above the limit and the save adds hours to it, so
+     * changing only the title of an assignment on an already full day does not ask again. There is no warning
+     * for a day that has already passed, or for an assignment that is completed, because neither adds work.
+     */
+    public Optional<OverloadWarning> checkOverload(String editingId, String courseCode, String title,
+                                                   LocalDate dueDate, double hours) {
+        requireExistingCourse(courseCode);
+        AssignmentValidator.validateTitle(title);
+        AssignmentValidator.validateDueDate(dueDate);
+        AssignmentValidator.validateHours(hours);
+
+        List<Assignment> assignments = repository.loadAssignments();
+        if (editingId != null && assignments.get(indexOfAssignment(assignments, editingId)).isCompleted()) {
+            return Optional.empty();
+        }
+        if (dueDate.isBefore(today())) {
+            return Optional.empty();
+        }
+
+        double before = 0;
+        double fromOthers = 0;
+        for (Assignment other : assignments) {
+            if (other.isCompleted() || !dueDate.equals(other.getDueDate())) {
+                continue;
+            }
+            before += other.getEstimatedHours();
+            if (!other.getId().equals(editingId)) {
+                fromOthers += other.getEstimatedHours();
+            }
+        }
+        double after = fromOthers + hours;
+        boolean addsHours = after > before + 1e-9;
+        if (addsHours && conflictDetector.isOverloaded(after, dailyLimit)) {
+            return Optional.of(new OverloadWarning(dueDate, after, dailyLimit));
+        }
+        return Optional.empty();
     }
 
     /** The overloaded days from today for the given number of days, in date order. Added in S14. */

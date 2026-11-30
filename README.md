@@ -52,7 +52,7 @@ Rules the app follows:
 | Assignment | Title of 1 to 100 characters. A due date (past dates are allowed). Estimated hours above 0 and at most 100 |
 | Deleting a course | Also deletes that course's assignments |
 | Failed edit | Leaves the saved item as it was |
-| Daily limit | 8 hours to start. A day is overloaded when its hours are above the limit, and exactly at the limit is fine. The limit can be set anywhere from 0 to 24 hours |
+| Daily limit | 8 hours to start. A day is overloaded when its hours are above the limit, and exactly at the limit is fine. The limit can be set anywhere above 0 and up to 24 hours |
 
 What works today:
 

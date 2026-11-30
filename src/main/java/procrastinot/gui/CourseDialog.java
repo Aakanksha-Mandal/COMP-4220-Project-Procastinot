@@ -32,7 +32,7 @@ final class CourseDialog extends JDialog {
         nameField.setText(name);
         codeField.setText(code);
         nameField.setPlaceholder("Software Engineering");
-        codeField.setPlaceholder("COMP-4220");
+        codeField.setPlaceholder("COMP4220 or COMP-4220");
 
         JLabel heading = new JLabel(title);
         heading.setFont(Theme.font(java.awt.Font.BOLD, 1.25f));
@@ -57,7 +57,7 @@ final class CourseDialog extends JDialog {
             FormSupport.show(codeError, codeField, null);
             generalError.setText(" ");
             try {
-                action.run(nameField.getText(), codeField.getText());
+                action.run(nameField.getText(), cleanCode(codeField.getText()));
                 saved = true;
                 dispose();
             } catch (ValidationException ex) {
@@ -105,6 +105,14 @@ final class CourseDialog extends JDialog {
         } else {
             generalError.setText(message == null ? " " : message);
         }
+    }
+
+    /**
+     * Lets the student type a code with dashes or spaces (COMP-4220, COMP 4220). They are taken out before the
+     * code goes to the service, so the saved code and its rules (2 to 10 letters or digits) stay the same.
+     */
+    static String cleanCode(String typed) {
+        return typed == null ? null : typed.replaceAll("[\\s\\-\\u2010-\\u2015]", "");
     }
 
     boolean wasSaved() {

@@ -48,7 +48,7 @@ Rules the app follows:
 
 | Item | Rule |
 |---|---|
-| Course | Name of 1 to 60 characters. Code of 2 to 10 letters or digits, unique, stored in upper case |
+| Course | Name of 1 to 60 characters. Code of 2 to 10 letters or digits, unique, stored in upper case. In the Add and Edit course form you can type it with a dash or a space (COMP-4220 is saved as COMP4220) |
 | Assignment | Title of 1 to 100 characters. A due date (past dates are allowed). Estimated hours above 0 and at most 100 |
 | Deleting a course | Also deletes that course's assignments |
 | Failed edit | Leaves the saved item as it was |

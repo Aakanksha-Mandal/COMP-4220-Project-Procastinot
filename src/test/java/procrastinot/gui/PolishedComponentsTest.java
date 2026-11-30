@@ -268,4 +268,14 @@ public class PolishedComponentsTest {
         assertTrue(java.util.Arrays.asList(java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
                 .getAvailableFontFamilyNames()).contains("Inter"));
     }
+
+    @Test
+    public void courseCodeMayBeTypedWithDashesOrSpaces() {
+        assertEquals("COMP4220", CourseDialog.cleanCode("COMP-4220"));
+        assertEquals("COMP4220", CourseDialog.cleanCode(" comp 4220 ".toUpperCase()));
+        assertEquals("COMP4220", CourseDialog.cleanCode("COMP4220"));
+        assertEquals("COMP4220", CourseDialog.cleanCode("COMP\u20134220"));
+        assertEquals("", CourseDialog.cleanCode("--"));
+        assertNull(CourseDialog.cleanCode(null));
+    }
 }
